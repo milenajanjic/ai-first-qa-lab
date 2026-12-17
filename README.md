@@ -1,7 +1,5 @@
 # AI-first QA lab
 
-[![Playwright Tests](BADGE-URL)](ACTIONS-URL)
-
 A public practice lab where I test how much AI agents actually help in test automation, measured against a hand-written baseline instead of assumed.
 
 The system under test is OWASP Juice Shop, a deliberately insecure web shop, so anyone can clone this repo and rerun everything.
