@@ -1,4 +1,4 @@
-// spec: Product Search
+// spec: specs/01-search.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
@@ -7,11 +7,9 @@ test.describe('Product Search', () => {
   test('Search is case-insensitive', async ({ page }) => {
     await page.goto('/');
 
-    // Dismiss cookie banner if visible
-    const dismiss = page.getByRole('button', { name: 'dismiss cookie message' });
-    if (await dismiss.isVisible()) {
-      await dismiss.click();
-    }
+    // Dismiss welcome dialog and cookie banner (as in seed)
+    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
+    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
     const products = ['Apple Juice (1000ml)', 'Apple Pomace', 'Pineapple Juice (1000ml)'];
 

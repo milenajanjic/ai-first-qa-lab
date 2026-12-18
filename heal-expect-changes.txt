@@ -1,0 +1,10 @@
+-    await expect(page.locator('mat-card')).toHaveCount(0);
++    await expect(page.locator('main article')).toHaveCount(0);
+-    await expect(page.getByRole('img', { name: 'Apple Juice (1000ml)' })).toBeVisible();
+-    await expect(page.getByRole('img', { name: 'Apple Pomace' })).toBeVisible();
+-    await expect(page.getByRole('img', { name: 'Pineapple Juice (1000ml)' })).toBeVisible();
++    await expect(page.getByRole('img', { name: 'Apple Juice (1000ml)', exact: true })).toBeVisible();
++    await expect(page.getByRole('img', { name: 'Apple Pomace', exact: true })).toBeVisible();
++    await expect(page.getByRole('img', { name: 'Pineapple Juice (1000ml)', exact: true })).toBeVisible();
+-    await expect(textbox).toBeHidden();
++    await expect(textbox).toHaveAttribute('tabindex', '-1');

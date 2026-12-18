@@ -1,4 +1,4 @@
-// spec: Product Search plan
+// spec: specs/01-search.md
 // seed: tests-ai/seed.spec.ts
 import { test, expect } from '@playwright/test';
 
@@ -6,15 +6,9 @@ test.describe('Product Search', () => {
   test('Edge: empty search submission', async ({ page }) => {
     await page.goto('/');
 
-    // Tolerantly dismiss cookie banner / welcome popup if visible
-    const welcomeClose = page.getByRole('button', { name: 'Close Welcome Banner' });
-    if (await welcomeClose.isVisible().catch(() => false)) {
-      await welcomeClose.click();
-    }
-    const cookieDismiss = page.getByRole('button', { name: 'dismiss cookie message' });
-    if (await cookieDismiss.isVisible().catch(() => false)) {
-      await cookieDismiss.click();
-    }
+    // Dismiss welcome dialog and cookie banner (as in seed)
+    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
+    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
     // 1. Open search and press Enter with an empty textbox
     await page.getByRole('button', { name: 'Open search' }).click();

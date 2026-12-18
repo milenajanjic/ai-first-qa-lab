@@ -1,4 +1,4 @@
-// spec: Product Search plan
+// spec: specs/01-search.md
 // seed: tests-ai/seed.spec.ts
 import { test, expect } from '@playwright/test';
 
@@ -12,16 +12,9 @@ test.describe('Product Search', () => {
 
     await page.goto('/');
 
-    // Dismiss the cookie banner if visible (tolerant)
-    const dismiss = page.getByRole('button', { name: 'dismiss cookie message' });
-    if (await dismiss.isVisible().catch(() => false)) {
-      await dismiss.click();
-    }
-    // Dismiss welcome popup if visible (tolerant)
-    const welcome = page.getByRole('button', { name: 'Close Welcome Banner' });
-    if (await welcome.isVisible().catch(() => false)) {
-      await welcome.click();
-    }
+    // Dismiss welcome dialog and cookie banner (as in seed)
+    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
+    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
     // Stub alert to also detect script execution that bypasses dialogs
     await page.evaluate(() => {
