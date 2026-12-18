@@ -9,8 +9,8 @@ The system under test is OWASP Juice Shop, a deliberately insecure web shop, so 
 Work in progress. Each item is ticked only once it's built and measured:
 
 - [x] Test setup: Playwright + TypeScript, with CI that starts the app and runs the suite on every push
-- [ ] Baseline: 5 hand-written tests, timed, with flake rate over 10 runs
-- [ ] AI agents: tests generated from user stories, reviewed and approved by a human, every decision logged
+- [x] Baseline: 5 hand-written tests, timed, with flake rate over 10 runs
+- [x] AI agents: tests generated from user stories, reviewed and approved by a human, every decision logged
 - [ ] Measured results: hand vs AI time per test, acceptance rate, edits, false failures, cost
 - [ ] Security: OWASP ZAP scan in CI and access-control (IDOR) API tests
 - [ ] Load: k6 peak scenario with pass/fail thresholds
