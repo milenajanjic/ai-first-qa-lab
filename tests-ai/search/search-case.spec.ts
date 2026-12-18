@@ -19,7 +19,8 @@ test.describe('Product Search', () => {
     for (const term of ['APPLE', 'apple']) {
       await searchBox.fill(term);
       await searchBox.press('Enter');
-      await expect(page).toHaveURL(new RegExp(`search\\?q=${term}$`));
+      await expect(page).toHaveURL((url) => url.hash === `#/search?q=${term}`);
+      await expect(page.getByText(`Search Results - ${term}`)).toBeVisible();
 
       // expect: both searches return the same 3 products
       for (const name of products) {

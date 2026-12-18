@@ -13,27 +13,16 @@ test.describe('Product Search', () => {
       await expect(page.getByRole('button', { name: 'Click for more information about the product' })).toHaveCount(3);
     };
 
-    const dismissPopups = async () => {
-      const welcome = page.getByRole('button', { name: 'Close Welcome Banner' });
-      if (await welcome.isVisible()) {
-        await welcome.click();
-      }
-      const cookie = page.getByRole('button', { name: 'dismiss cookie message' });
-      if (await cookie.isVisible()) {
-        await cookie.click();
-      }
-    };
-
-    // 1. Navigate directly to http://localhost:3001/#/search?q=apple, then reload.
-    await page.goto('http://localhost:3001/#/search?q=apple');
+       // 1. Navigate directly to /#/search?q=apple, then reload.
+    await page.goto('/#/search?q=apple');
+    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
+    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
     await expect(page.getByText('Pineapple Juice (1000ml)').first()).toBeVisible();
-    await dismissPopups();
     await expectApple();
 
     await page.reload();
     await expect(page.getByText('Pineapple Juice (1000ml)').first()).toBeVisible();
-    await dismissPopups();
-    await expect(page).toHaveURL(/#\/search\?q=apple/);
+    await expect(page).toHaveURL(/#\/search\?q=apple$/);
     await expectApple();
   });
 });
