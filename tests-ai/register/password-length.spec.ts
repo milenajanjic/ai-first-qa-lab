@@ -17,7 +17,11 @@ test.describe('Register', () => {
 
     // Fill the other fields with valid data (nothing is submitted)
     await page.getByRole('textbox', { name: 'Email address field' }).fill(`pwlen-${Date.now()}@example.com`);
-    await page.getByRole('combobox', { name: 'Selection list for the security question' }).click();
+    // The dropdown may not open if clicked before the form/questions are ready, so retry the open
+    await expect(async () => {
+      await page.getByRole('combobox', { name: 'Selection list for the security question' }).click();
+      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
+    }).toPass();
     await page.getByRole('option').first().click();
     await page.getByRole('textbox', { name: 'Field for the answer to the security question' }).fill('Anna');
 
