@@ -1,15 +1,15 @@
-// spec: Register - Required fields: security question and answer
+// spec: specs/03-register.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { openRegisterPage, selectFirstSecurityQuestion, uniqueEmail } from './helper';
 
 test.describe('Register', () => {
   test('Required fields: security question and answer', async ({ page }) => {
     // Seed: dismiss welcome banner and cookie message
-    await page.goto('/');
+    await openRegisterPage(page);
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-    await page.goto('/#/register');
 
     const registerButton = page.getByRole('button', { name: 'Button to complete the registration' });
     const question = page.getByRole('combobox', { name: 'Selection list for the security question' });
@@ -17,7 +17,7 @@ test.describe('Register', () => {
     const email = page.getByRole('textbox', { name: 'Email address field' });
 
     // 1. Fill email and matching passwords only; touch the Security Question and Answer fields and leave
-    await email.fill(`secfields${Date.now()}@example.com`);
+    await email.fill(uniqueEmail('secfields'));
     await page.getByRole('textbox', { name: 'Field for the password' }).fill('Passw0rd!');
     await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill('Passw0rd!');
     await question.click();
@@ -31,8 +31,7 @@ test.describe('Register', () => {
     await expect(registerButton).toBeDisabled();
 
     // 2. Select a question but leave the answer empty
-    await question.click();
-    await page.getByRole('option').first().click();
+    await selectFirstSecurityQuestion(page);
 
     // expect: Register stays disabled
     await expect(registerButton).toBeDisabled();

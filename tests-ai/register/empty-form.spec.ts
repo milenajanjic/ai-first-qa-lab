@@ -1,11 +1,12 @@
-// spec: specs/plan.md
+// spec: specs/03-register.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { openRegisterPage } from './helper';
 
 test.describe('Register', () => {
   test('Empty form and required field validation', async ({ page }) => {
-    await page.goto('/');
+    await openRegisterPage(page);
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
@@ -15,7 +16,6 @@ test.describe('Register', () => {
     });
 
     // 1. Open #/register and touch then leave each field without typing
-    await page.goto('/#/register');
     const email = page.getByRole('textbox', { name: 'Email address field' });
     const password = page.getByRole('textbox', { name: 'Field for the password' });
     const repeat = page.getByRole('textbox', { name: 'Field to confirm the password' });

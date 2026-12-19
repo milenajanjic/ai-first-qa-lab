@@ -1,17 +1,17 @@
-// spec: specs/plan.md
+// spec: specs/03-register.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { openRegisterPage } from './helper';
 
 test.describe('Register', () => {
   test('Navigate to login via Already a customer link', async ({ page }) => {
     // Seed: dismiss welcome banner and cookie message
-    await page.goto('/');
+    await openRegisterPage(page);
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
-    // 0. (setup) Go to http://localhost:3001/#/register
-    await page.goto('/#/register');
+    // 0. (setup) Go to /#/register
 
     // 1. Click 'Already a customer?'
     await page.getByText('Already a customer?').click();

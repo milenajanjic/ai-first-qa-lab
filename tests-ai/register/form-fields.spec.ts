@@ -1,16 +1,16 @@
-// spec: specs/plan.md
+// spec: specs/03-register.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { openRegisterPage } from './helper';
 
 test.describe('Register', () => {
   test('Registration form shows all required fields', async ({ page }) => {
-    await page.goto('/');
+    await openRegisterPage(page);
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
-    // 1. Go to http://localhost:3001/#/register
-    await page.goto('http://localhost:3001/#/register');
+    // 1. Go to /#/register
     await expect(page.getByRole('heading', { name: 'User Registration' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Email address field' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Email address field' })).toHaveJSProperty('required', true);

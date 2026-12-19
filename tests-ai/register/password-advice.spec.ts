@@ -1,17 +1,17 @@
-// spec: specs/plan.md
+// spec: specs/03-register.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { openRegisterPage, uniqueEmail } from './helper';
 
 test.describe('Register', () => {
   test('Show password advice toggle', async ({ page }) => {
-    await page.goto('/');
+    await openRegisterPage(page);
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
     // 0. (setup) Go to register and fill email and password
-    const email = `advice-${Date.now()}@example.com`;
-    await page.goto('/#/register');
+    const email = uniqueEmail('advice');
     const emailField = page.getByRole('textbox', { name: 'Email address field' });
     const passwordField = page.getByRole('textbox', { name: 'Field for the password' });
     await emailField.fill(email);

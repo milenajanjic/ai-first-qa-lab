@@ -1,14 +1,14 @@
-// spec: Register - Password length boundaries
+// spec: specs/03-register.md
 // seed: tests-ai/seed.spec.ts
 import { test, expect } from '@playwright/test';
+import { openRegisterPage, selectFirstSecurityQuestion, uniqueEmail } from './helper';
 
 test.describe('Register', () => {
   test('Password length boundaries', async ({ page }) => {
     // Seed: dismiss welcome banner and cookie message
-    await page.goto('/');
+    await openRegisterPage(page);
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-    await page.goto('/#/register');
 
     const password = page.getByRole('textbox', { name: 'Field for the password' });
     const repeat = page.getByRole('textbox', { name: 'Field to confirm the password' });
@@ -16,13 +16,8 @@ test.describe('Register', () => {
     const lengthError = page.locator('mat-error').filter({ hasText: 'Password must be 5-40 characters long.' });
 
     // Fill the other fields with valid data (nothing is submitted)
-    await page.getByRole('textbox', { name: 'Email address field' }).fill(`pwlen-${Date.now()}@example.com`);
-    // The dropdown may not open if clicked before the form/questions are ready, so retry the open
-    await expect(async () => {
-      await page.getByRole('combobox', { name: 'Selection list for the security question' }).click();
-      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    await page.getByRole('option').first().click();
+    await page.getByRole('textbox', { name: 'Email address field' }).fill(uniqueEmail('pwlen'));
+    await selectFirstSecurityQuestion(page);
     await page.getByRole('textbox', { name: 'Field for the answer to the security question' }).fill('Anna');
 
     // 1. Enter a 4 character password and matching repeat
