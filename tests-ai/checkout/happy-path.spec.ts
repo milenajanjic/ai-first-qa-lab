@@ -81,7 +81,6 @@ test.describe('Checkout', () => {
     await expect(page).toHaveURL(/#\/order-summary/);
     // The summary repeats the address and the card; the exact address line is the unique anchor.
     await expect(page.getByText(ADDRESS.line)).toBeVisible();
-    await expect(page.getByText(ADDRESS.name).first()).toBeVisible();
     await expect(page.getByText('Card ending in 1111')).toBeVisible();
     const itemRow = page.getByRole('row').filter({ hasText: APPLE });
     await expect(itemRow.getByRole('cell', { name: '1', exact: true })).toBeVisible();

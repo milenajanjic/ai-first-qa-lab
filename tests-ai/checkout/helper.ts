@@ -63,6 +63,32 @@ export async function loginViaUi(page: Page, email: string, password: string): P
   await expect(page).not.toHaveURL(/#\/login/);
 }
 
+/**
+ * Registers a unique user through the registration form (for the one test where the form is the thing under
+ * test; all other tests use createUser). Must be called on #/register. Waits for the security-question options
+ * (they load after the page opens) and for the registration response.
+ */
+export async function registerViaUi(page: Page, prefix = 'checkout') {
+  const email = `${prefix}-${randomUUID()}@example.com`;
+  const password = 'Passw0rd!123';
+  await page.getByRole('textbox', { name: 'Email address field' }).fill(email);
+  await page.getByRole('textbox', { name: 'Field for the password' }).fill(password);
+  await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill(password);
+  await expect(async () => {
+    await page.getByRole('combobox', { name: 'Selection list for the security question' }).click();
+    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await page.getByRole('option').first().click();
+  await page.getByRole('textbox', { name: 'Field for the answer to the security question' }).fill('Anna');
+  const [registerResponse] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/Users') && r.request().method() === 'POST'),
+    page.getByRole('button', { name: 'Button to complete the registration' }).click(),
+  ]);
+  expect(registerResponse.status()).toBe(201);
+  await expect(page).not.toHaveURL(/#\/register/);
+  return { email, password };
+}
+
 /** Dismisses banners, creates a user via the API and logs in. */
 export async function setupLoggedInUser(page: Page, request: APIRequestContext) {
   await dismissBanners(page);
@@ -73,7 +99,7 @@ export async function setupLoggedInUser(page: Page, request: APIRequestContext) 
 
 /** Price shown on the product card, in cents. Read from the page so the tests do not hard-code prices. */
 export async function productPriceCents(page: Page, product: string): Promise<number> {
-  const text = (await page.getByRole('article').filter({ hasText: product }).first().textContent()) ?? '';
+  const text = (await page.getByRole('article').filter({ hasText: product }).textContent()) ?? '';
   const match = text.match(/(\d+\.\d{2})¤/);
   expect(match, `price of ${product} on its product card`).not.toBeNull();
   return Math.round(parseFloat(match![1]) * 100);
@@ -94,6 +120,8 @@ export async function addToBasket(page: Page, product: string): Promise<void> {
   await page.goto('/#/search');
   const card = page.getByRole('article').filter({ hasText: product });
   await expect(card.getByRole('button', { name: 'Add to Basket' })).toBeVisible();
+  // The badge must have rendered a number before it is read, otherwise 'before' can be stale.
+  await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/\d/);
   const before = await basketCount(page);
   await card.getByRole('button', { name: 'Add to Basket' }).click();
   await expect.poll(() => basketCount(page)).toBe(before + 1);
@@ -102,6 +130,15 @@ export async function addToBasket(page: Page, product: string): Promise<void> {
 export async function openBasket(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Show the shopping cart' }).click();
   await expect(page).toHaveURL(/#\/basket/);
+}
+
+/**
+ * The Pay button on the payment page shows exactly this amount. Exact match, so 'Pay NaN¤' and
+ * 'Pay 1.99¤' vs 'Pay 11.99¤' cannot both pass.
+ */
+export async function expectPayButton(page: Page, cents: number): Promise<void> {
+  const amount = money(cents).replace(/[.¤]/g, (c) => `\\${c}`);
+  await expect(page.getByRole('button', { name: /^Pay / })).toHaveAccessibleName(new RegExp(`^Pay ${amount}$`));
 }
 
 /** Basket -> Checkout -> address selection page. */
@@ -185,7 +222,7 @@ export interface ApiOrder {
   products: { name: string; quantity: number }[];
 }
 
-/** Server-side view of the user's orders (the same data the order-history page shows). */
+/** Server-side view of the user's orders. */
 export async function fetchOrders(page: Page, request: APIRequestContext): Promise<ApiOrder[]> {
   const token = await page.evaluate(() => localStorage.getItem('token'));
   expect(token, 'session token in localStorage').toBeTruthy();

@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import {
   APPLE, DELIVERY, addAddressAndContinue, addCardAndContinue, addToBasket, chooseDeliveryAndContinue, moneyText,
-  productPriceCents, selectCardAndContinue, setupLoggedInUser, startCheckout,
+  fetchOrders, placeOrder, productPriceCents, selectCardAndContinue, setupLoggedInUser, startCheckout,
 } from './helper';
 
 test.describe('Checkout', () => {
@@ -30,7 +30,7 @@ test.describe('Checkout', () => {
     await expect(page.getByRole('row', { name: /^Delivery/ })).toContainText(moneyText(oneDay));
     await expect(page.getByRole('row', { name: /^Total Price/ })).toContainText(moneyText(price + oneDay));
 
-    // 3. Go back to delivery (the wizard pages have no Back buttons, so use browser history),
+    // 3. Go back to delivery with browser history (review-and-back covers the page's own Back button),
     //    choose Standard Delivery, review again.
     await page.goBack();
     await expect(page).toHaveURL(/#\/payment\/shop/);
@@ -41,5 +41,11 @@ test.describe('Checkout', () => {
 
     await expect(page.getByRole('row', { name: /^Delivery/ })).toContainText(moneyText(0));
     await expect(page.getByRole('row', { name: /^Total Price/ })).toContainText(moneyText(price));
+
+    // 4. The order that is placed carries the changed delivery choice: the stored total is the item price only.
+    await placeOrder(page);
+    const orders = await fetchOrders(page, request);
+    expect(orders).toHaveLength(1);
+    expect(orders[0].totalPrice).toBeCloseTo(price / 100, 2);
   });
 });

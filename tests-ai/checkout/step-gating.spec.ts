@@ -1,7 +1,7 @@
 // spec: specs/05-checkout.md
 // seed: tests-ai/seed.spec.ts
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   APPLE, addAddressAndContinue, addToBasket, dismissBanners, setupLoggedInUser, startCheckout,
 } from './helper';
@@ -37,9 +37,10 @@ test.describe('Checkout step gating', () => {
   // Intended behaviour: like the address page, the order summary and payment pages must deny logged-out users.
   // The app renders them (empty "anonymous" summary, payment options). Known finding (inconsistent gating),
   // expected to fail until the app is fixed. Stage 5 follow-up.
-  for (const [label, url] of [
-    ['order summary', '/#/order-summary'],
-    ['payment', '/#/payment/shop'],
+  // The setup is identical to the address-page test above, which is the control for it.
+  for (const { label, url, content } of [
+    { label: 'order summary', url: '/#/order-summary', content: (page: Page) => page.getByRole('button', { name: 'Complete your purchase' }) },
+    { label: 'payment', url: '/#/payment/shop', content: (page: Page) => page.getByRole('heading', { name: 'My Payment Options' }) },
   ]) {
     test(`Logged-out direct navigation to the ${label} page is denied`, async ({ page }) => {
       test.fail(true, `Finding: logged-out users can open ${url} (inconsistent with #/address/select)`);
@@ -47,7 +48,8 @@ test.describe('Checkout step gating', () => {
       await addToBasket(page, APPLE);
       await page.goto(url);
       await expect(page.getByText('Please login to view this page.')).toBeVisible();
-      await expect(page).not.toHaveURL(/#\/order-completion/);
+      // Denied means the page content is not rendered either.
+      await expect(content(page)).toHaveCount(0);
     });
   }
 });

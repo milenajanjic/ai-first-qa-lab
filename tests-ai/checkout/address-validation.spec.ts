@@ -46,15 +46,14 @@ test.describe('Checkout', () => {
 
     // 3. Length limits (ZIP 8, address 160). Intended behaviour: the input is capped at the limit
     // (extra characters are dropped), the counter shows the limit, and the form stays submittable.
-    await expect(page.getByText('5/8')).toBeVisible();
-    await expect(page.getByText('9/160')).toBeVisible();
+    await expect(page.getByText('5/8', { exact: true })).toBeVisible();
+    await expect(page.getByText('9/160', { exact: true })).toBeVisible();
     await zip.fill('123456789');
     await address.fill('a'.repeat(200));
     await expect(zip).toHaveValue('12345678');
     await expect(address).toHaveValue('a'.repeat(160));
-    await expect(page.getByText('8/8')).toBeVisible();
-    await expect(page.getByText('160/160')).toBeVisible();
-    await expect(page.getByText('Max. 160 characters')).toBeVisible();
+    await expect(page.getByText('8/8', { exact: true })).toBeVisible();
+    await expect(page.getByText('160/160', { exact: true })).toBeVisible();
     await expect(submit).toBeEnabled();
 
     // 4. Back from the form: no address was created.

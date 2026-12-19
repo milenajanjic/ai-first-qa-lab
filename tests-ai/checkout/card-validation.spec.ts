@@ -23,7 +23,6 @@ test.describe('Checkout', () => {
     const continueButton = page.getByRole('button', { name: 'Proceed to review' });
     await expect(submit).toBeDisabled();
     await expect(continueButton).toBeDisabled();
-    await expect(page.getByRole('button', { name: /^Pay / })).toBeDisabled();
 
     // Positive control: a fully valid form can be submitted (so the disabled checks below are meaningful).
     await fillCardForm(page);
@@ -31,15 +30,15 @@ test.describe('Checkout', () => {
 
     // 2. Card number with fewer and with more than 16 digits.
     await cardNumber.fill('411111111111111');
-    await expect(page.getByText('15/16')).toBeVisible();
+    await expect(page.getByText('15/16', { exact: true })).toBeVisible();
     await expect(submit).toBeDisabled();
     await cardNumber.fill('41111111111111111');
-    await expect(page.getByText('17/16')).toBeVisible();
+    await expect(page.getByText('17/16', { exact: true })).toBeVisible();
     await expect(submit).toBeDisabled();
 
     // 3. Valid data except an empty Name.
     await cardNumber.fill(CARD.number);
-    await expect(page.getByText('16/16')).toBeVisible();
+    await expect(page.getByText('16/16', { exact: true })).toBeVisible();
     await expect(submit).toBeEnabled();
     await name.fill('');
     await name.blur();

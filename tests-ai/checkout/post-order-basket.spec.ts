@@ -13,6 +13,8 @@ test.describe('Checkout', () => {
     await openBasket(page);
     await expect(page.getByRole('row').filter({ hasText: APPLE })).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/Basket\s*1$/);
+    // Positive control for the disabled check below: with an item in the basket, Checkout is enabled.
+    await expect(page.getByRole('button', { name: 'Checkout' })).toBeEnabled();
 
     await goToOrderSummary(page, 'Fast Delivery');
     const orderId = await placeOrder(page);
@@ -24,9 +26,17 @@ test.describe('Checkout', () => {
     await expect(page.getByRole('row').filter({ hasText: APPLE })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Checkout' })).toBeDisabled();
 
-    // 2. Revisit the completion page: still exactly one order on the server.
+    // 2. Try to place the order again from the order summary (browser Back, then Complete your purchase if the
+    //    app still offers it), and revisit the completion page: still exactly one order on the server.
+    //    VERIFY BY HAND what the app shows after Back here; the assertions hold whichever way it behaves.
+    await page.goBack();
+    await page.waitForLoadState('networkidle');
+    const complete = page.getByRole('button', { name: 'Complete your purchase' });
+    if (await complete.isVisible()) {
+      await complete.click();
+      await page.waitForLoadState('networkidle');
+    }
     await page.goto(`/#/order-completion/${orderId}`);
-    await expect(page).toHaveURL(new RegExp(`#/order-completion/${orderId}`));
     const orders = await fetchOrders(page, request);
     expect(orders).toHaveLength(1);
     expect(orders[0].orderId).toBe(orderId);
