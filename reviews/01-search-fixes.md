@@ -110,3 +110,4 @@ Each test opens search itself, with no conditional guards.
    - Search `' OR 1=1 --`.
    - Assert: the heading shows the literal string; "No results found" is shown; zero product articles, using a locator proven elsewhere (see the positive control in `search-no-match`).
    - Assert: the page is still usable (the 'Open search' control or the search box still works).
+   cost_or_tokens: "$1.24 API-equivalent (1.7 stalled again + 1.8-1.10)"
