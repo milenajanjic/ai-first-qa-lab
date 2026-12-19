@@ -24,7 +24,7 @@ test.describe('Add to basket', () => {
     // expect: One row shows name, quantity 1, price 1.99¤
     const row = page.getByRole('row').filter({ hasText: 'Apple Juice (1000ml)' });
     await expect(row).toHaveCount(1);
-    await expect(row.getByRole('cell', { name: 'Apple Juice (1000ml)' })).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Apple Juice (1000ml)' }).last()).toBeVisible();
     await expect(row.getByRole('cell', { name: '1', exact: true })).toBeVisible();
     await expect(row.getByRole('cell', { name: '1.99¤' })).toBeVisible();
 

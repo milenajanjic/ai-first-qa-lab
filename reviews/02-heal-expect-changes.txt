@@ -1,0 +1,2 @@
+-    await expect(row.getByRole('cell', { name: 'Apple Juice (1000ml)' })).toBeVisible();
++    await expect(row.getByRole('cell', { name: 'Apple Juice (1000ml)' }).last()).toBeVisible();
