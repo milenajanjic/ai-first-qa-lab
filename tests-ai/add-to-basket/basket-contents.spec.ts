@@ -15,7 +15,9 @@ test.describe('Add to basket', () => {
       .filter({ hasText: 'Apple Juice (1000ml) 1.99¤' })
       .getByLabel('Add to Basket')
       .click();
-    await page.getByRole('button', { name: 'Show the shopping cart' }).click();
+    const basketButton = page.getByRole('button', { name: 'Show the shopping cart' });
+    await expect(basketButton).toHaveText(/Your Basket\s*1$/);
+    await basketButton.click();
 
     // expect: URL is #/basket and heading is 'Your Basket (anonymous)'
     await expect(page).toHaveURL(/#\/basket/);
@@ -24,7 +26,7 @@ test.describe('Add to basket', () => {
     // expect: One row shows name, quantity 1, price 1.99¤
     const row = page.getByRole('row').filter({ hasText: 'Apple Juice (1000ml)' });
     await expect(row).toHaveCount(1);
-    await expect(row.getByRole('cell', { name: 'Apple Juice (1000ml)' }).last()).toBeVisible();
+    await expect(row.getByText('Apple Juice (1000ml)', { exact: true })).toBeVisible();
     await expect(row.getByRole('cell', { name: '1', exact: true })).toBeVisible();
     await expect(row.getByRole('cell', { name: '1.99¤' })).toBeVisible();
 

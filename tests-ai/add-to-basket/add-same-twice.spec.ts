@@ -14,15 +14,22 @@ test.describe('Add to basket', () => {
       .getByRole('article')
       .filter({ hasText: 'Apple Juice (1000ml) 1.99¤' })
       .getByLabel('Add to Basket');
+    const confirmation = page.getByText('Placed Apple Juice (1000ml) into basket.');
+    // Snackbar close button (verified with codegen; exact: true so it can't match "Next page")
+    const closeSnackbar = page.getByRole('button', { name: 'X', exact: true });
 
     // 1. Click 'Add to Basket' on 'Apple Juice (1000ml)' twice (wait for each confirmation)
     await addButton.click();
-    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
-    await expect(basketButton).toHaveText(/Your Basket\s*1/);
+    await expect(confirmation).toBeVisible();
+    await expect(basketButton).toHaveText(/Your Basket\s*1$/);
+
+    // Close the first confirmation so the second one is provably new
+    await closeSnackbar.click();
+    await expect(confirmation).toBeHidden();
 
     await addButton.click();
-    await expect(basketButton).toHaveText(/Your Basket\s*2/);
-    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
+    await expect(confirmation).toBeVisible();
+    await expect(basketButton).toHaveText(/Your Basket\s*2$/);
 
     // 2. Open the basket
     await basketButton.click();

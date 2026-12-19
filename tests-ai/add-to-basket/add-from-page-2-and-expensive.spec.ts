@@ -5,6 +5,9 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Add to basket', () => {
   test('Add a product from a later page and a high-priced product', async ({ page }) => {
+    // KNOWN BUG: the basket page shows the raw floating-point sum (92.97999999999999¤) instead of a rounded total (92.98¤). Remove test.fail() when the display bug is fixed.
+    test.fail();
+
     await page.goto('/');
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
@@ -18,17 +21,17 @@ test.describe('Add to basket', () => {
       .getByLabel('Add to Basket')
       .click();
     await expect(page.getByText('Placed Fruit Press into basket.')).toBeVisible();
-    await expect(basketButton).toHaveText(/Your Basket\s*1/);
+    await expect(basketButton).toHaveText(/Your Basket\s*1$/);
 
     await page.getByRole('button', { name: 'Next page' }).click();
     await expect(page.getByText('16 – 30 of 46')).toBeVisible();
 
-    const firstProduct = page.getByRole('article').first();
-    await expect(firstProduct).toContainText('Lemon Juice (500ml)');
-    await expect(firstProduct).toContainText('2.99¤');
-    await firstProduct.getByLabel('Add to Basket').click();
+    const lemon = page.getByRole('article').filter({ hasText: 'Lemon Juice (500ml)' });
+    await expect(lemon).toHaveCount(1);
+    await expect(lemon).toContainText('2.99¤');
+    await lemon.getByLabel('Add to Basket').click();
     await expect(page.getByText('Placed Lemon Juice (500ml) into basket.')).toBeVisible();
-    await expect(basketButton).toHaveText(/Your Basket\s*2/);
+    await expect(basketButton).toHaveText(/Your Basket\s*2$/);
 
     // 2. Open the basket
     await basketButton.click();
@@ -44,7 +47,6 @@ test.describe('Add to basket', () => {
       await expect(row.getByRole('cell', { name: '1', exact: true })).toBeVisible();
       await expect(row.getByRole('cell', { name: product.price })).toBeVisible();
     }
-    // Observed live: the app renders the raw floating-point sum (89.99 + 2.99), not 92.98¤.
-    await expect(page.getByText('Total Price: 92.97999999999999¤')).toBeVisible();
+    await expect(page.getByText('Total Price: 92.98¤')).toBeVisible();
   });
 });

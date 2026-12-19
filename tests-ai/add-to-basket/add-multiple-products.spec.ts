@@ -24,9 +24,9 @@ test.describe('Add to basket', () => {
         .getByLabel('Add to Basket')
         .click();
       await expect(page.getByText(`Placed ${product.name} into basket.`)).toBeVisible();
-      await expect(basketButton).toHaveText(new RegExp(`Your Basket\\s*${index + 1}`));
+      await expect(basketButton).toHaveText(new RegExp(`Your Basket\\s*${index + 1}$`));
     }
-    await expect(basketButton).toHaveText(/Your Basket\s*3/);
+    await expect(basketButton).toHaveText(/Your Basket\s*3$/);
 
     // 2. Open the basket
     await basketButton.click();

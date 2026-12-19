@@ -12,7 +12,7 @@ test.describe('Add to basket', () => {
     const basketButton = page.getByRole('button', { name: 'Show the shopping cart' });
 
     // 1. Verify the header basket counter reads 0
-    await expect(basketButton).toHaveText(/Your Basket\s*0/);
+    await expect(basketButton).toHaveText(/Your Basket\s*0$/);
 
     // 2. Click 'Add to Basket' on 'Apple Juice (1000ml)' (1.99¤)
     await page
@@ -22,6 +22,6 @@ test.describe('Add to basket', () => {
       .click();
 
     await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
-    await expect(basketButton).toHaveText(/Your Basket\s*1/);
+    await expect(basketButton).toHaveText(/Your Basket\s*1$/);
   });
 });

@@ -18,7 +18,7 @@ test.describe('Add to basket', () => {
       .getByLabel('Add to Basket')
       .click();
     await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
-    await expect(basketButton).toHaveText(/Your Basket\s*1/);
+    await expect(basketButton).toHaveText(/Your Basket\s*1$/);
 
     await basketButton.click();
     await expect(page.getByRole('heading', { name: 'Your Basket (anonymous)' })).toBeVisible();
@@ -29,7 +29,7 @@ test.describe('Add to basket', () => {
     await page.reload();
 
     // expect: header counter still shows 1
-    await expect(basketButton).toHaveText(/Your Basket\s*1/);
+    await expect(basketButton).toHaveText(/Your Basket\s*1$/);
 
     // 2. Open the basket
     await basketButton.click();
