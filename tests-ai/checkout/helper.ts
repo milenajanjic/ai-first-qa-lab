@@ -79,20 +79,24 @@ export async function productPriceCents(page: Page, product: string): Promise<nu
   return Math.round(parseFloat(match![1]) * 100);
 }
 
-/** Clicks 'Add to Basket' and waits until the basket API call has succeeded (not on the toast, which is timing-based). */
+/** Number shown on the basket badge. */
+async function basketCount(page: Page): Promise<number> {
+  const text = (await page.getByRole('button', { name: 'Show the shopping cart' }).textContent()) ?? '';
+  return parseInt(text.match(/\d+/)?.[0] ?? '0', 10);
+}
+
+/**
+ * Clicks 'Add to Basket' and waits until the basket badge has gone up by one (not on the toast, which is
+ * timing-based). The badge is used instead of the API response because a guest's add does not produce a
+ * BasketItems response that can be waited for.
+ */
 export async function addToBasket(page: Page, product: string): Promise<void> {
   await page.goto('/#/search');
-  const [response] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.url().includes('/api/BasketItems') && ['POST', 'PUT'].includes(r.request().method()) && r.ok()
-    ),
-    page
-      .getByRole('article')
-      .filter({ hasText: product })
-      .getByRole('button', { name: 'Add to Basket' })
-      .click(),
-  ]);
-  expect(response.ok()).toBe(true);
+  const card = page.getByRole('article').filter({ hasText: product });
+  await expect(card.getByRole('button', { name: 'Add to Basket' })).toBeVisible();
+  const before = await basketCount(page);
+  await card.getByRole('button', { name: 'Add to Basket' }).click();
+  await expect.poll(() => basketCount(page)).toBe(before + 1);
 }
 
 export async function openBasket(page: Page): Promise<void> {

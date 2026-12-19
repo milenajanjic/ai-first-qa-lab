@@ -11,17 +11,17 @@ test.describe('Checkout', () => {
 
     // Positive control: before the order the basket holds the item and the badge shows 1.
     await openBasket(page);
-    await expect(page.getByRole('cell', { name: APPLE })).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/\b1\b/);
+    await expect(page.getByRole('row').filter({ hasText: APPLE })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/Basket\s*1$/);
 
     await goToOrderSummary(page, 'Fast Delivery');
     const orderId = await placeOrder(page);
 
     // 1. The basket is empty and Checkout is disabled (an empty basket cannot be checked out).
     await openBasket(page);
-    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/\b0\b/);
+    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/Basket\s*0$/);
     await expect(page.getByText('Total Price: 0¤')).toBeVisible();
-    await expect(page.getByRole('cell', { name: APPLE })).toHaveCount(0);
+    await expect(page.getByRole('row').filter({ hasText: APPLE })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Checkout' })).toBeDisabled();
 
     // 2. Revisit the completion page: still exactly one order on the server.

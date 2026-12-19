@@ -17,7 +17,7 @@ test.describe('Checkout', () => {
     // 1. As a guest, add Apple Juice, open the basket, click Checkout.
     await guestCheckout(page);
     await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/\b1\b/);
+    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/Basket\s*1$/);
     await expect(page.getByRole('link', { name: 'Not yet a customer?' })).toBeVisible();
 
     // 2. The registration link leads to the registration page (the account itself is created via the API).
@@ -35,10 +35,9 @@ test.describe('Checkout', () => {
     await expect(page).toHaveURL(/#\/address\/select/);
   });
 
-  // Intended behaviour: the login URL carries redirectUrl=/basket, so a successful login should return to the basket.
-  // The app ignores it and lands on #/search. Known finding, expected to fail until the app is fixed.
+  // The login URL carries redirectUrl=/basket, and a successful login returns to the basket.
+  // (This was previously recorded as a known failing finding; it no longer reproduces.)
   test('After login from checkout the user returns to the basket', async ({ page, request }) => {
-    test.fail(true, 'Finding: the app ignores redirectUrl=%2Fbasket and lands on #/search after login');
     await guestCheckout(page);
     const { email, password } = await createUser(request);
     // Log in from the page the redirect opened (keep the redirectUrl in the URL)

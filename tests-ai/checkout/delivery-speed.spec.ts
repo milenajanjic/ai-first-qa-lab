@@ -30,10 +30,11 @@ test.describe('Checkout', () => {
     await expect(page.getByRole('row', { name: /^Delivery/ })).toContainText(moneyText(oneDay));
     await expect(page.getByRole('row', { name: /^Total Price/ })).toContainText(moneyText(price + oneDay));
 
-    // 3. Go back to delivery (Back buttons), choose Standard Delivery, review again.
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    // 3. Go back to delivery (the wizard pages have no Back buttons, so use browser history),
+    //    choose Standard Delivery, review again.
+    await page.goBack();
     await expect(page).toHaveURL(/#\/payment\/shop/);
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.goBack();
     await expect(page).toHaveURL(/#\/delivery-method/);
     await chooseDeliveryAndContinue(page, 'Standard Delivery');
     await selectCardAndContinue(page);
