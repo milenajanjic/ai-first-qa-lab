@@ -2,7 +2,6 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
 
 const password = 'Passw0rd!123';
 const product = 'Apple Juice (1000ml)';
@@ -17,7 +16,7 @@ test.describe('Log in', () => {
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
     // Register a unique user via API
-    email = `session-${randomUUID()}@example.com`;
+    email = `session-${crypto.randomUUID()}@example.com`;
     const response = await request.post('/api/Users', {
       data: { email, password, passwordRepeat: password },
     });
@@ -74,6 +73,9 @@ test.describe('Log in', () => {
     // expect: session token is gone
     const after = await context.storageState();
     expect(after.origins.flatMap((o) => o.localStorage).find((i) => i.name === 'token')).toBeUndefined();
+    // Close the account menu opened for the checks above; its backdrop blocks other clicks
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toBeHidden();
 
     // expect: the basket is anonymous again and does not contain the product added while logged in.
     // Anonymous baskets are by design (story 02); the item is removed on logout (checked by hand).
