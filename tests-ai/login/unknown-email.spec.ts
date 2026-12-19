@@ -1,4 +1,4 @@
-// spec: specs/plan.md
+// spec: specs/04-login.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
@@ -17,10 +17,11 @@ test.describe('Log in', () => {
     await page.locator('#password').fill('Passw0rd!123');
     await page.locator('#loginButton').click();
 
-    // expect: URL stays #/login
-    await expect(page).toHaveURL(/#\/login/);
-
-    // expect: Error 'Invalid email or password.' is shown
+    // expect: Error 'Invalid email or password.' is shown. This must be the same text as for a wrong
+    // password (wrong-password.spec.ts): intended, it prevents user enumeration.
     await expect(page.getByText('Invalid email or password.')).toBeVisible();
+
+    // expect: URL stays #/login (checked after the error, so it is not satisfied before the response arrives)
+    await expect(page).toHaveURL(/#\/login/);
   });
 });

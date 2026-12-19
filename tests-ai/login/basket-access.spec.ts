@@ -1,4 +1,4 @@
-// spec: specs/plan.md
+// spec: specs/04-login.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
@@ -29,6 +29,9 @@ test.describe('Log in', () => {
 
     // expect: Basket page opens (#/basket) rather than redirecting to login
     await expect(page).toHaveURL(/#\/basket/);
-    await expect(page).not.toHaveURL(/#\/login/);
+
+    // expect: it is this user's own basket. #/basket also opens for anonymous visitors
+    // ("Your Basket (anonymous)"), so the URL alone proves nothing.
+    await expect(page.getByRole('heading', { name: `Your Basket (${email})` })).toBeVisible();
   });
 });

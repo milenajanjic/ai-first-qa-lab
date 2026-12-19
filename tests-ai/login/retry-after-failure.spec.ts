@@ -1,10 +1,17 @@
 // spec: specs/04-login.md
 // seed: tests-ai/seed.spec.ts
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 const password = 'Passw0rd!123';
+
+function clickLogin(page: Page) {
+  return Promise.all([
+    page.waitForResponse((r) => r.url().includes('/rest/user/login') && r.request().method() === 'POST'),
+    page.locator('#loginButton').click(),
+  ]).then(([response]) => response);
+}
 
 test.describe('Log in', () => {
   let email: string;
@@ -28,7 +35,8 @@ test.describe('Log in', () => {
     // 1. Attempt login with the correct email and a wrong password, then correct the password and click Log in
     await page.locator('#email').fill(email);
     await page.locator('#password').fill('WrongPassw0rd!');
-    await page.locator('#loginButton').click();
+    const failed = await clickLogin(page);
+    expect(failed.status()).toBe(401);
 
     // expect: Error 'Invalid email or password.' appears first
     await expect(page.getByText('Invalid email or password.')).toBeVisible();
@@ -36,9 +44,14 @@ test.describe('Log in', () => {
 
     // Correct the password and log in again
     await page.locator('#password').fill(password);
-    await page.locator('#loginButton').click();
+    const succeeded = await clickLogin(page);
+    expect(succeeded.status()).toBe(200);
 
     // expect: login succeeds and URL becomes #/search
     await expect(page).toHaveURL(/#\/search/);
+
+    // expect: the session belongs to this user (#/search alone does not prove authentication)
+    await page.getByRole('button', { name: 'Show/hide account menu' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Go to user profile' })).toContainText(email);
   });
 });

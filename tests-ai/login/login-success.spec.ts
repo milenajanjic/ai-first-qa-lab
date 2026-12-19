@@ -1,4 +1,4 @@
-// spec: specs/plan.md
+// spec: specs/04-login.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
@@ -22,11 +22,23 @@ test.describe('Log in', () => {
     await page.goto('/#/login');
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
-    await page.locator('#loginButton').click();
+    const [loginResponse] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/rest/user/login') && r.request().method() === 'POST'),
+      page.locator('#loginButton').click(),
+    ]);
 
+    // expect: the server accepted the credentials
+    expect(loginResponse.status()).toBe(200);
+
+    // expect: URL becomes #/search
     await expect(page).toHaveURL(/#\/search/);
-    await expect(
-      page.getByRole('button', { name: 'Click for more information about the product' }).first()
-    ).toBeVisible();
+
+    // expect: the session belongs to this user (the search page is also visible to anonymous users)
+    await page.getByRole('button', { name: 'Show/hide account menu' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Go to user profile' })).toContainText(email);
+
+    // expect: a session token is stored. This is the positive control for the "no token stored"
+    // assertions in wrong-password and the other rejection tests.
+    expect(await page.evaluate(() => localStorage.getItem('token'))).toBeTruthy();
   });
 });

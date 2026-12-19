@@ -1,4 +1,4 @@
-// spec: specs/plan.md
+// spec: specs/04-login.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
@@ -22,13 +22,20 @@ test.describe('Log in', () => {
     await page.goto('/#/login');
     await page.locator('#email').fill(email);
     await page.locator('#password').fill('WrongPass!999');
-    await page.locator('#loginButton').click();
+    const [loginResponse] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/rest/user/login') && r.request().method() === 'POST'),
+      page.locator('#loginButton').click(),
+    ]);
+
+    // The form was submitted and the server rejected the credentials
+    expect(loginResponse.status()).toBe(401);
+
+    // expect: Error 'Invalid email or password.' is shown (same text as for an unknown email: intended,
+    // it prevents user enumeration)
+    await expect(page.getByText('Invalid email or password.')).toBeVisible();
 
     // expect: URL stays #/login
     await expect(page).toHaveURL(/#\/login/);
-
-    // expect: Error 'Invalid email or password.' is shown
-    await expect(page.getByText('Invalid email or password.')).toBeVisible();
 
     // expect: Account menu does not show the email
     await page.getByRole('button', { name: 'Show/hide account menu' }).click();
@@ -37,7 +44,7 @@ test.describe('Log in', () => {
     await expect(menu.getByRole('menuitem', { name: 'Go to user profile' })).toHaveCount(0);
     await expect(menu.getByText(email)).toHaveCount(0);
 
-    // expect: no session token is stored
+    // expect: no session token is stored (login-success has the positive control that 'token' is the real key)
     const storage = await context.storageState();
     const localToken = storage.origins.flatMap((o) => o.localStorage).find((i) => i.name === 'token');
     expect(localToken).toBeUndefined();

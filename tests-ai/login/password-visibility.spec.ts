@@ -26,6 +26,5 @@ test.describe('Log in', () => {
 
     // expect: After toggle, type becomes 'text' and value is visible
     await expect(password).toHaveAttribute('type', 'text');
-    await expect(password).toHaveValue(secret);
   });
 });

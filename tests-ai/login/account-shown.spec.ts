@@ -1,4 +1,4 @@
-// spec: specs/plan.md
+// spec: specs/04-login.md
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
@@ -11,6 +11,12 @@ test.describe('Log in', () => {
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
+    // Control: when logged out, the menu offers 'Go to login page'. This proves the locator used for
+    // the "Login option is not available" check below can match. Using the item also takes us to #/login.
+    await page.getByRole('button', { name: 'Show/hide account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Go to login page' }).click();
+    await expect(page).toHaveURL(/#\/login/);
+
     // 1. Log in as a freshly registered user, then click 'Show/hide account menu'
     const email = `account-shown-${randomUUID()}@example.com`;
     const password = 'Passw0rd!123';
@@ -19,7 +25,6 @@ test.describe('Log in', () => {
     });
     expect(response.status()).toBe(201);
 
-    await page.goto('/#/login');
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
     await page.locator('#loginButton').click();
@@ -32,6 +37,6 @@ test.describe('Log in', () => {
 
     // expect: 'Logout' option is available and 'Login' option is not
     await expect(page.getByRole('menuitem', { name: 'Logout' })).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: 'Login' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Go to login page' })).toHaveCount(0);
   });
 });
