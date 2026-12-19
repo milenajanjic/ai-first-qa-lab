@@ -36,13 +36,40 @@ test.describe('Register', () => {
     // expect: Register stays disabled
     await expect(registerButton).toBeDisabled();
 
-    // 3. Enter only whitespace as the answer
+    // Control: with a real answer the same form is valid, so the answer was the only blocker
+    await answer.fill('Anna');
+    await expect(registerButton).toBeEnabled();
+  });
+
+  test('Whitespace-only security answer is rejected', async ({ page }) => {
+    // FINDING: a whitespace-only security answer is accepted (no error, Register enabled).
+    // A blank answer makes password reset trivial to abuse. The assertions below state the
+    // INTENDED behaviour (rejected), so this test is expected to fail until fixed.
+    test.fail(true, 'FINDING: whitespace-only security answer is accepted; a blank answer makes password reset trivial to abuse');
+
+    await openRegisterPage(page);
+    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
+    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
+
+    const registerButton = page.getByRole('button', { name: 'Button to complete the registration' });
+    const answer = page.getByRole('textbox', { name: 'Field for the answer to the security question' });
+    const email = page.getByRole('textbox', { name: 'Email address field' });
+
+    await email.fill(uniqueEmail('whitespace'));
+    await page.getByRole('textbox', { name: 'Field for the password' }).fill('Passw0rd!');
+    await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill('Passw0rd!');
+    await selectFirstSecurityQuestion(page);
+
+    // Control: with a real answer the form is valid
+    await answer.fill('Anna');
+    await expect(registerButton).toBeEnabled();
+
+    // Replace it with whitespace only and leave the field
     await answer.fill('   ');
     await email.click();
 
-    // RECORDED BEHAVIOR (observed live, not a spec requirement): whitespace-only
-    // answer is accepted - no error shown and Register becomes enabled.
-    await expect(page.getByText('Please provide an answer to your security question.')).toBeHidden();
-    await expect(registerButton).toBeEnabled();
+    // Intended behaviour: rejected
+    await expect(page.getByText('Please provide an answer to your security question.')).toBeVisible();
+    await expect(registerButton).toBeDisabled();
   });
 });
