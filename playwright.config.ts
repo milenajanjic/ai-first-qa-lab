@@ -29,7 +29,10 @@ export default defineConfig({
     {
       name: 'ai',
       testDir: './tests-ai',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        actionTimeout: 10_000,
+      },
     },
   ],
 });
