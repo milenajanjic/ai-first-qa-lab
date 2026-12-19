@@ -2,72 +2,52 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import {
+  APPLE, addAddressAndContinue, addToBasket, dismissBanners, setupLoggedInUser, startCheckout,
+} from './helper';
 
-test.describe('Checkout', () => {
-  test('Cannot skip steps by direct navigation or without required selection', async ({ page }) => {
-    const email = `checkout${Date.now()}${Math.random().toString(36).slice(2, 8)}@example.com`;
-    const password = 'Passw0rd!x';
+test.describe('Checkout step gating', () => {
+  test('Cannot continue without a selection (address, delivery speed)', async ({ page, request }) => {
+    await setupLoggedInUser(page, request);
+    await addToBasket(page, APPLE);
 
-    // Seed: dismiss welcome banner and cookie message
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-
-    // 1. Log in with a basket item, open #/address/select with no address selected.
-    await page.goto('/#/register');
-    await page.getByRole('textbox', { name: 'Email address field' }).fill(email);
-    await page.getByRole('textbox', { name: 'Field for the password' }).fill(password);
-    await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill(password);
-    await expect(async () => {
-      await page.keyboard.press('Escape');
-      await page.getByRole('combobox', { name: 'Selection list for the' }).click();
-      await page.getByRole('option', { name: 'Name of your favorite pet?' }).click({ timeout: 2000 });
-    }).toPass();
-    await page.getByRole('textbox', { name: 'Field for the answer to the' }).fill('Rex');
-    await page.getByRole('button', { name: 'Button to complete the registration' }).click();
-    await expect(page).toHaveURL(/#\/login/);
-
-    await page.getByRole('textbox', { name: 'Text field for the login email' }).fill(email);
-    await page.getByRole('textbox', { name: 'Text field for the login password' }).fill(password);
-    await page.getByRole('textbox', { name: 'Text field for the login password' }).press('Enter');
-    await expect(page).toHaveURL(/#\/search/);
-
-    await page
-      .getByRole('article')
-      .filter({ hasText: 'Apple Juice (1000ml)' })
-      .getByRole('button', { name: 'Add to Basket' })
-      .click();
-    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
-
-    await page.goto('/#/address/select');
+    // Address page: Continue stays disabled until an address is selected.
+    await startCheckout(page);
     await expect(page.getByRole('heading', { name: 'Select an address' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    const addressContinue = page.getByRole('button', { name: 'Continue' });
+    await expect(addressContinue).toBeDisabled();
+    await addAddressAndContinue(page);
 
-    // 2. On delivery-method without a speed selected.
-    await page.goto('/#/delivery-method');
+    // Delivery page: Continue stays disabled until a speed is selected, then enables.
+    const deliveryContinue = page.getByRole('button', { name: 'Proceed to delivery method selection' });
     await expect(page.getByRole('heading', { name: 'Choose a delivery speed' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Proceed to delivery method selection' })).toBeDisabled();
+    await expect(deliveryContinue).toBeDisabled();
+    await page.getByRole('row', { name: /Standard Delivery/ }).getByRole('radio').click();
+    await expect(deliveryContinue).toBeEnabled();
+  });
 
-    // 3. As a logged-out user, navigate directly to #/order-summary, #/payment/shop and #/address/select.
-    await page.getByRole('button', { name: 'Show/hide account menu' }).click();
-    await page.getByRole('menuitem', { name: 'Logout' }).click();
-
-    // Observed: order-summary renders an empty anonymous summary (no redirect), nothing to pay
-    await page.goto('/#/order-summary');
-    await expect(page.getByRole('heading', { name: 'Your Basket (anonymous)' })).toBeVisible();
-    await expect(page.getByRole('row', { name: /^Total Price/ })).toContainText('0.00¤');
-    await expect(page).not.toHaveURL(/#\/order-completion/);
-
-    // Observed: payment page renders but Continue is disabled, no card or order available
-    await page.goto('/#/payment/shop');
-    await expect(page.getByRole('heading', { name: 'My Payment Options' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Proceed to review' })).toBeDisabled();
-    await expect(page).not.toHaveURL(/#\/order-completion/);
-
-    // Observed: address select is denied with 403
+  test('Logged-out direct navigation to the address page is denied', async ({ page }) => {
+    await dismissBanners(page);
+    await addToBasket(page, APPLE);
     await page.goto('/#/address/select');
-    await expect(page.getByText('403')).toBeVisible();
     await expect(page.getByText('Please login to view this page.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Select an address' })).toHaveCount(0);
   });
+
+  // Intended behaviour: like the address page, the order summary and payment pages must deny logged-out users.
+  // The app renders them (empty "anonymous" summary, payment options). Known finding (inconsistent gating),
+  // expected to fail until the app is fixed. Stage 5 follow-up.
+  for (const [label, url] of [
+    ['order summary', '/#/order-summary'],
+    ['payment', '/#/payment/shop'],
+  ]) {
+    test(`Logged-out direct navigation to the ${label} page is denied`, async ({ page }) => {
+      test.fail(true, `Finding: logged-out users can open ${url} (inconsistent with #/address/select)`);
+      await dismissBanners(page);
+      await addToBasket(page, APPLE);
+      await page.goto(url);
+      await expect(page.getByText('Please login to view this page.')).toBeVisible();
+      await expect(page).not.toHaveURL(/#\/order-completion/);
+    });
+  }
 });

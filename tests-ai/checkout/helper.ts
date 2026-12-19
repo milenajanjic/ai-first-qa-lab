@@ -1,0 +1,191 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+/** Test data from specs/05-checkout.md. Delivery fees are in cents. */
+export const ADDRESS = {
+  name: 'Jane Doe',
+  country: 'Serbia',
+  mobile: '123456789',
+  zip: '11000',
+  street: '1 Main St',
+  city: 'Belgrade',
+  /** How the address is rendered in the address table and summary. */
+  line: '1 Main St, Belgrade, , 11000',
+};
+export const CARD = { name: 'Jane Doe', number: '4111111111111111', month: '12', year: '2090', masked: '************1111' };
+export const DELIVERY = {
+  'One Day Delivery': { fee: 99, days: 1 },
+  'Fast Delivery': { fee: 50, days: 3 },
+  'Standard Delivery': { fee: 0, days: 5 },
+} as const;
+export type DeliverySpeed = keyof typeof DELIVERY;
+
+export const APPLE = 'Apple Juice (1000ml)';
+export const BANANA = 'Banana Juice (1000ml)';
+/** Priced differently from Apple Juice, so a swapped price would be caught. */
+export const CARROT = 'Carrot Juice (1000ml)';
+
+/** 199 -> '1.99¤' */
+export function money(cents: number): string {
+  return `${(cents / 100).toFixed(2)}¤`;
+}
+
+/** Matches an amount as a whole figure, so '0.99¤' does not match inside '10.99¤'. */
+export function moneyText(cents: number): RegExp {
+  return new RegExp(`(^|[^\\d.])${money(cents).replace('.', '\\.')}`);
+}
+
+export async function dismissBanners(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
+  await page.getByRole('button', { name: 'dismiss cookie message' }).click();
+}
+
+/** Registers a unique user through the API (no registration form, no security-question dropdown). */
+export async function createUser(request: APIRequestContext, prefix = 'checkout') {
+  const email = `${prefix}-${randomUUID()}@example.com`;
+  const password = 'Passw0rd!123';
+  const response = await request.post('/api/Users', { data: { email, password, passwordRepeat: password } });
+  expect(response.status()).toBe(201);
+  return { email, password };
+}
+
+/** Logs in through the login form. Does not assume where the app lands afterwards. */
+export async function loginViaUi(page: Page, email: string, password: string): Promise<void> {
+  await page.goto('/#/login');
+  await page.locator('#email').fill(email);
+  await page.locator('#password').fill(password);
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/rest/user/login') && r.request().method() === 'POST'),
+    page.locator('#loginButton').click(),
+  ]);
+  expect(loginResponse.status()).toBe(200);
+  await expect(page).not.toHaveURL(/#\/login/);
+}
+
+/** Dismisses banners, creates a user via the API and logs in. */
+export async function setupLoggedInUser(page: Page, request: APIRequestContext) {
+  await dismissBanners(page);
+  const user = await createUser(request);
+  await loginViaUi(page, user.email, user.password);
+  return user;
+}
+
+/** Price shown on the product card, in cents. Read from the page so the tests do not hard-code prices. */
+export async function productPriceCents(page: Page, product: string): Promise<number> {
+  const text = (await page.getByRole('article').filter({ hasText: product }).first().textContent()) ?? '';
+  const match = text.match(/(\d+\.\d{2})¤/);
+  expect(match, `price of ${product} on its product card`).not.toBeNull();
+  return Math.round(parseFloat(match![1]) * 100);
+}
+
+/** Clicks 'Add to Basket' and waits until the basket API call has succeeded (not on the toast, which is timing-based). */
+export async function addToBasket(page: Page, product: string): Promise<void> {
+  await page.goto('/#/search');
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes('/api/BasketItems') && ['POST', 'PUT'].includes(r.request().method()) && r.ok()
+    ),
+    page
+      .getByRole('article')
+      .filter({ hasText: product })
+      .getByRole('button', { name: 'Add to Basket' })
+      .click(),
+  ]);
+  expect(response.ok()).toBe(true);
+}
+
+export async function openBasket(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Show the shopping cart' }).click();
+  await expect(page).toHaveURL(/#\/basket/);
+}
+
+/** Basket -> Checkout -> address selection page. */
+export async function startCheckout(page: Page): Promise<void> {
+  await openBasket(page);
+  await page.getByRole('button', { name: 'Checkout' }).click();
+  await expect(page).toHaveURL(/#\/address\/select/);
+}
+
+export async function fillAddressForm(page: Page): Promise<void> {
+  await page.getByRole('textbox', { name: 'Name' }).fill(ADDRESS.name);
+  await page.getByRole('textbox', { name: 'Country' }).fill(ADDRESS.country);
+  await page.getByRole('spinbutton', { name: 'Mobile Number' }).fill(ADDRESS.mobile);
+  await page.getByRole('textbox', { name: 'ZIP Code' }).fill(ADDRESS.zip);
+  await page.getByRole('textbox', { name: 'Address' }).fill(ADDRESS.street);
+  await page.getByRole('textbox', { name: 'City' }).fill(ADDRESS.city);
+}
+
+/** On #/address/select: add a new address, select it and continue to delivery. */
+export async function addAddressAndContinue(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Add New Address' }).click();
+  await fillAddressForm(page);
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await selectAddressAndContinue(page);
+}
+
+/** On #/address/select: select the saved address and continue. Works for a fresh or an already saved address. */
+export async function selectAddressAndContinue(page: Page): Promise<void> {
+  await page.getByRole('row').filter({ hasText: ADDRESS.name }).getByRole('radio').click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page).toHaveURL(/#\/delivery-method/);
+}
+
+/** On #/delivery-method: pick a speed (clicking an already selected radio keeps it selected) and continue. */
+export async function chooseDeliveryAndContinue(page: Page, speed: DeliverySpeed): Promise<void> {
+  await page.getByRole('row', { name: new RegExp(speed) }).getByRole('radio').click();
+  await page.getByRole('button', { name: 'Proceed to delivery method selection' }).click();
+  await expect(page).toHaveURL(/#\/payment\/shop/);
+}
+
+export async function fillCardForm(page: Page): Promise<void> {
+  await page.getByRole('textbox', { name: 'Name' }).fill(CARD.name);
+  await page.getByRole('spinbutton', { name: 'Card Number' }).fill(CARD.number);
+  await page.getByLabel('Expiry Month').selectOption(CARD.month);
+  await page.getByLabel('Expiry Year').selectOption(CARD.year);
+}
+
+/** On #/payment/shop: add a new card, select it and continue to the order summary. */
+export async function addCardAndContinue(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Add new card Add a credit or' }).click();
+  await fillCardForm(page);
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await selectCardAndContinue(page);
+}
+
+/** On #/payment/shop: select the saved card and continue. */
+export async function selectCardAndContinue(page: Page): Promise<void> {
+  await page.getByRole('row').filter({ hasText: CARD.masked }).getByRole('radio').click();
+  await page.getByRole('button', { name: 'Proceed to review' }).click();
+  await expect(page).toHaveURL(/#\/order-summary/);
+}
+
+/** On #/order-summary: place the order. Returns the order id from the completion URL. */
+export async function placeOrder(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'Complete your purchase' }).click();
+  await expect(page).toHaveURL(/#\/order-completion\/[\w-]+/);
+  return page.url().split('/order-completion/')[1];
+}
+
+/** Whole wizard for tests that are about something else: basket -> ... -> order summary. */
+export async function goToOrderSummary(page: Page, speed: DeliverySpeed = 'Fast Delivery'): Promise<void> {
+  await startCheckout(page);
+  await addAddressAndContinue(page);
+  await chooseDeliveryAndContinue(page, speed);
+  await addCardAndContinue(page);
+}
+
+export interface ApiOrder {
+  orderId: string;
+  totalPrice: number;
+  products: { name: string; quantity: number }[];
+}
+
+/** Server-side view of the user's orders (the same data the order-history page shows). */
+export async function fetchOrders(page: Page, request: APIRequestContext): Promise<ApiOrder[]> {
+  const token = await page.evaluate(() => localStorage.getItem('token'));
+  expect(token, 'session token in localStorage').toBeTruthy();
+  const response = await request.get('/rest/order-history', { headers: { Authorization: `Bearer ${token}` } });
+  expect(response.status()).toBe(200);
+  return (await response.json()).data as ApiOrder[];
+}

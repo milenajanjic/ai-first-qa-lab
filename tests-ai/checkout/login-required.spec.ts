@@ -2,63 +2,49 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { APPLE, addToBasket, createUser, dismissBanners, loginViaUi, openBasket } from './helper';
+
+async function guestCheckout(page: import('@playwright/test').Page) {
+  await dismissBanners(page);
+  await addToBasket(page, APPLE);
+  await openBasket(page);
+  await page.getByRole('button', { name: 'Checkout' }).click();
+  await expect(page).toHaveURL(/#\/login\?redirectUrl=%2Fbasket/);
+}
 
 test.describe('Checkout', () => {
-  test('Unauthenticated user is asked to log in at checkout and keeps basket', async ({ page }) => {
-    const email = `checkout${Date.now()}${Math.random().toString(36).slice(2, 8)}@example.com`;
-    const password = 'Passw0rd!x';
-
-    // Seed: dismiss welcome banner and cookie message
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-
-    // 1. As a guest, add Apple Juice to the basket, open the basket, click Checkout.
-    await page
-      .getByRole('article')
-      .filter({ hasText: 'Apple Juice (1000ml)' })
-      .getByRole('button', { name: 'Add to Basket' })
-      .click();
-    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
-    await page.getByRole('button', { name: 'Show the shopping cart' }).click();
-    await expect(page).toHaveURL(/#\/basket/);
-    await page.getByRole('button', { name: 'Checkout' }).click();
-
-    await expect(page).toHaveURL(/#\/login\?redirectUrl=%2Fbasket/);
+  test('Unauthenticated user is asked to log in at checkout and keeps basket', async ({ page, request }) => {
+    // 1. As a guest, add Apple Juice, open the basket, click Checkout.
+    await guestCheckout(page);
     await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText('1');
+    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/\b1\b/);
     await expect(page.getByRole('link', { name: 'Not yet a customer?' })).toBeVisible();
 
-    // 2. Click 'Not yet a customer?' and register a new account.
+    // 2. The registration link leads to the registration page (the account itself is created via the API).
     await page.getByRole('link', { name: 'Not yet a customer?' }).click();
     await expect(page).toHaveURL(/#\/register/);
-    await page.getByRole('textbox', { name: 'Email address field' }).fill(email);
-    await page.getByRole('textbox', { name: 'Field for the password' }).fill(password);
-    await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill(password);
-    await expect(async () => {
-      await page.keyboard.press('Escape');
-      await page.getByRole('combobox', { name: 'Selection list for the' }).click();
-      await page.getByRole('option', { name: 'Name of your favorite pet?' }).click({ timeout: 2000 });
-    }).toPass();
-    await page.getByRole('textbox', { name: 'Field for the answer to the' }).fill('Rex');
-    await page.getByRole('button', { name: 'Button to complete the registration' }).click();
+    const { email, password } = await createUser(request);
 
-    await expect(page).toHaveURL(/#\/login/);
-    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
-
-    // 3. Log in with the new account, open the basket and click Checkout.
-    await page.getByRole('textbox', { name: 'Text field for the login email' }).fill(email);
-    await page.getByRole('textbox', { name: 'Text field for the login password' }).fill(password);
-    await page.getByRole('textbox', { name: 'Text field for the login password' }).press('Enter');
-
-    // Observation: post-login redirect lands on #/search rather than the basket
-    await expect(page).toHaveURL(/#\/search/);
-
-    await page.getByRole('button', { name: 'Show the shopping cart' }).click();
-    await expect(page).toHaveURL(/#\/basket/);
-    await expect(page.getByRole('cell', { name: 'Apple Juice (1000ml)' }).last()).toBeVisible();
+    // 3. Log in with the new account. Where login lands is covered by the test below; here we go to the basket.
+    await loginViaUi(page, email, password);
+    await page.goto('/#/basket');
+    const row = page.getByRole('row').filter({ hasText: APPLE });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByRole('cell', { name: '1', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Checkout' }).click();
-
     await expect(page).toHaveURL(/#\/address\/select/);
+  });
+
+  // Intended behaviour: the login URL carries redirectUrl=/basket, so a successful login should return to the basket.
+  // The app ignores it and lands on #/search. Known finding, expected to fail until the app is fixed.
+  test('After login from checkout the user returns to the basket', async ({ page, request }) => {
+    test.fail(true, 'Finding: the app ignores redirectUrl=%2Fbasket and lands on #/search after login');
+    await guestCheckout(page);
+    const { email, password } = await createUser(request);
+    // Log in from the page the redirect opened (keep the redirectUrl in the URL)
+    await page.locator('#email').fill(email);
+    await page.locator('#password').fill(password);
+    await page.locator('#loginButton').click();
+    await expect(page).toHaveURL(/#\/basket/);
   });
 });
