@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Checkout', () => {
   test('Cannot skip steps by direct navigation or without required selection', async ({ page }) => {
-    const email = `checkout${Date.now()}@example.com`;
+    const email = `checkout${Date.now()}${Math.random().toString(36).slice(2, 8)}@example.com`;
     const password = 'Passw0rd!x';
 
     // Seed: dismiss welcome banner and cookie message
@@ -18,8 +18,11 @@ test.describe('Checkout', () => {
     await page.getByRole('textbox', { name: 'Email address field' }).fill(email);
     await page.getByRole('textbox', { name: 'Field for the password' }).fill(password);
     await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill(password);
-    await page.getByRole('combobox', { name: 'Selection list for the' }).click();
-    await page.getByRole('option', { name: 'Name of your favorite pet?' }).click();
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await page.getByRole('combobox', { name: 'Selection list for the' }).click();
+      await page.getByRole('option', { name: 'Name of your favorite pet?' }).click({ timeout: 2000 });
+    }).toPass();
     await page.getByRole('textbox', { name: 'Field for the answer to the' }).fill('Rex');
     await page.getByRole('button', { name: 'Button to complete the registration' }).click();
     await expect(page).toHaveURL(/#\/login/);
@@ -34,6 +37,7 @@ test.describe('Checkout', () => {
       .filter({ hasText: 'Apple Juice (1000ml)' })
       .getByRole('button', { name: 'Add to Basket' })
       .click();
+    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
 
     await page.goto('/#/address/select');
     await expect(page.getByRole('heading', { name: 'Select an address' })).toBeVisible();
