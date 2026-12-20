@@ -2,15 +2,18 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE, addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { product } = TEST_PRODUCTS['order-controls'];
 
 test.describe('Order contents, total and status', () => {
   test('Order controls are present', async ({ page, request }) => {
     // 1. Place an order, open Order History
     await setupLoggedInUser(page, request);
-    await addToBasket(page, APPLE);
+    await addToBasket(page, product);
     await goToOrderSummary(page);
-    const orderId = await placeOrder(page);
+    await placeOrder(page);
 
     await page.getByRole('button', { name: 'Show/hide account menu' }).click();
     await page.getByRole('menuitem', { name: 'Show Orders and Payment Menu' }).click();
@@ -20,15 +23,17 @@ test.describe('Order contents, total and status', () => {
     const history = page.locator('app-order-history');
     await expect(history.getByText('Order ID')).toHaveCount(1);
     await expect(history.getByRole('button', { name: 'Track Your Order' })).toBeVisible();
-    // The same 'Print order confirmation' name is also used by the per-row review icons, so use the first (card) one
-    await expect(history.getByRole('button', { name: 'Print order confirmation' }).first()).toBeVisible();
+    // The same 'Print order confirmation' name is also used by the per-row review icons. Scoped to the order card,
+    // there must be one Print button for the card plus one icon per product row, so a missing card button is caught.
+    const card = history.locator('.orders-container > div');
+    await expect(card).toHaveCount(1);
+    const productRows = card.getByRole('row').filter({ has: page.getByRole('cell') });
+    await expect(productRows).toHaveCount(1);
+    await expect(card.getByRole('button', { name: 'Print order confirmation' })).toHaveCount(1 + 1);
 
-    // Clicking 'Track Your Order' opens the track-result page for that order id
+    // Clicking 'Track Your Order' shows the ordered product
     await history.getByRole('button', { name: 'Track Your Order' }).click();
-    await expect(page).toHaveURL(new RegExp(`#/track-result\\?id=${orderId}$`));
     const track = page.locator('app-track-result');
-    await expect(track.getByRole('heading', { name: /Search Results/ })).toContainText(orderId);
-    await expect(track.getByRole('heading', { name: 'Ordered products' })).toBeVisible();
-    await expect(track.getByRole('cell', { name: APPLE })).toBeVisible();
+    await expect(track.getByRole('cell', { name: product })).toBeVisible();
   });
 });

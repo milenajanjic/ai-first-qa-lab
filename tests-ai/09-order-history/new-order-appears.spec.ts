@@ -2,7 +2,10 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE, addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { product } = TEST_PRODUCTS['new-order-appears'];
 
 async function openOrderHistory(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Show/hide account menu' }).click();
@@ -19,7 +22,7 @@ test.describe('Multiple orders', () => {
     const history = page.locator('app-order-history');
     await expect(history.getByText('You have not placed any orders yet.')).toBeVisible();
 
-    await addToBasket(page, APPLE);
+    await addToBasket(page, product);
     await goToOrderSummary(page, 'Standard Delivery');
     const orderId = await placeOrder(page);
 
@@ -28,6 +31,6 @@ test.describe('Multiple orders', () => {
     await expect(history.getByText('No results found')).toHaveCount(0);
     await expect(history.getByText('Order ID')).toHaveCount(1);
     await expect(history).toContainText(`#${orderId}`);
-    await expect(history.getByText(APPLE)).toBeVisible();
+    await expect(history.getByText(product)).toBeVisible();
   });
 });

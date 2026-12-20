@@ -6,6 +6,7 @@ import {
   addToBasket,
   goToOrderSummary,
   money,
+  moneyText,
   placeOrder,
   productPriceCents,
   setupLoggedInUser,
@@ -37,7 +38,7 @@ test.describe('Edge cases', () => {
 
     // Order total (Standard Delivery has no fee) is shown in full
     const totalBlock = card.getByText('Total Price').first().locator('..');
-    await expect(totalBlock).toContainText(money(price));
+    await expect(totalBlock).toContainText(moneyText(price));
 
     // Product row: name, price, quantity and line total are intact
     const row = card.getByRole('row').filter({ has: page.getByRole('cell') });

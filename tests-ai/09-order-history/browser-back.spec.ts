@@ -3,21 +3,23 @@
 
 import { test, expect } from '@playwright/test';
 import {
-  APPLE,
   addToBasket,
   goToOrderSummary,
-  money,
+  moneyText,
   placeOrder,
   productPriceCents,
   setupLoggedInUser,
 } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { product } = TEST_PRODUCTS['browser-back'];
 
 test.describe('Edge cases', () => {
   test('Order History page survives navigation back', async ({ page, request }) => {
     await setupLoggedInUser(page, request);
     await page.goto('/#/search');
-    const price = await productPriceCents(page, APPLE);
-    await addToBasket(page, APPLE);
+    const price = await productPriceCents(page, product);
+    await addToBasket(page, product);
     await goToOrderSummary(page, 'Standard Delivery');
     const orderId = await placeOrder(page);
 
@@ -50,7 +52,7 @@ test.describe('Edge cases', () => {
     await expect(orders).toHaveCount(1);
     await expect(orders.first()).toContainText(`#${orderId}`);
     await expect(orders.first()).toContainText('In Transit');
-    await expect(orders.first()).toContainText(money(price));
+    await expect(orders.first()).toContainText(moneyText(price));
     expect(consoleErrors).toEqual([]);
   });
 });

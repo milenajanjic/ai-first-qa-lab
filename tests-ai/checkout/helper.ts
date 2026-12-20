@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 /** Test data from specs/05-checkout.md. Delivery fees are in cents. */
@@ -97,9 +97,20 @@ export async function setupLoggedInUser(page: Page, request: APIRequestContext) 
   return user;
 }
 
+/**
+ * Opens a search for the product and returns its card. Search, because the shop page shows 12 products per
+ * page, so most products are not on page 1. Exact name, because the search also returns products whose name
+ * contains it ('Apple Juice (1000ml)' also finds 'Pineapple Juice (1000ml)').
+ */
+async function productCard(page: Page, product: string): Promise<Locator> {
+  await page.goto(`/#/search?q=${encodeURIComponent(product)}`);
+  return page.getByRole('article').filter({ has: page.getByText(product, { exact: true }) });
+}
+
 /** Price shown on the product card, in cents. Read from the page so the tests do not hard-code prices. */
 export async function productPriceCents(page: Page, product: string): Promise<number> {
-  const text = (await page.getByRole('article').filter({ hasText: product }).textContent()) ?? '';
+  const card = await productCard(page, product);
+  const text = (await card.textContent()) ?? '';
   const match = text.match(/(\d+\.\d{2})¤/);
   expect(match, `price of ${product} on its product card`).not.toBeNull();
   return Math.round(parseFloat(match![1]) * 100);
@@ -117,8 +128,7 @@ async function basketCount(page: Page): Promise<number> {
  * BasketItems response that can be waited for.
  */
 export async function addToBasket(page: Page, product: string): Promise<void> {
-  await page.goto('/#/search');
-  const card = page.getByRole('article').filter({ hasText: product });
+  const card = await productCard(page, product);
   await expect(card.getByRole('button', { name: 'Add to Basket' })).toBeVisible();
   // The badge must have rendered a number before it is read, otherwise 'before' can be stale.
   await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toContainText(/\d/);

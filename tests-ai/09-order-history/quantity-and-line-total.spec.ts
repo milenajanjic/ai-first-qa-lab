@@ -3,7 +3,6 @@
 
 import { test, expect } from '@playwright/test';
 import {
-  APPLE,
   BANANA,
   addToBasket,
   goToOrderSummary,
@@ -12,16 +11,19 @@ import {
   productPriceCents,
   setupLoggedInUser,
 } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { twice } = TEST_PRODUCTS['quantity-and-line-total'];
 
 test.describe('Order contents, total and status', () => {
   test('Quantity greater than one is reflected in line and total', async ({ page, request }) => {
-    // 1. Add Apple Juice twice and Banana Juice once, check out with Standard Delivery, open Order History
+    // 1. Add the first product twice and Banana Juice once, check out with Standard Delivery, open Order History
     await setupLoggedInUser(page, request);
     await page.goto('/#/search');
-    const applePrice = await productPriceCents(page, APPLE);
+    const applePrice = await productPriceCents(page, twice);
     const bananaPrice = await productPriceCents(page, BANANA);
-    await addToBasket(page, APPLE);
-    await addToBasket(page, APPLE);
+    await addToBasket(page, twice);
+    await addToBasket(page, twice);
     await addToBasket(page, BANANA);
     await goToOrderSummary(page, 'Standard Delivery');
     await placeOrder(page);
@@ -35,8 +37,8 @@ test.describe('Order contents, total and status', () => {
     await expect(history.getByText('Order ID')).toHaveCount(1);
     const table = history.getByRole('table');
 
-    // Apple Juice row shows quantity 2 and line total = 2 x price
-    const appleRow = table.getByRole('row').filter({ hasText: APPLE });
+    // First product row shows quantity 2 and line total = 2 x price
+    const appleRow = table.getByRole('row').filter({ hasText: twice });
     await expect(appleRow.getByRole('cell').nth(1)).toHaveText(money(applePrice));
     await expect(appleRow.getByRole('cell').nth(2)).toHaveText('2');
     await expect(appleRow.getByRole('cell').nth(3)).toHaveText(money(2 * applePrice));

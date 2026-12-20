@@ -3,7 +3,6 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import {
-  APPLE,
   DELIVERY,
   addToBasket,
   goToOrderSummary,
@@ -13,6 +12,9 @@ import {
   setupLoggedInUser,
   type DeliverySpeed,
 } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { product } = TEST_PRODUCTS['total-with-delivery'];
 
 async function openOrderHistory(page: Page) {
   await page.getByRole('button', { name: 'Show/hide account menu' }).click();
@@ -26,13 +28,13 @@ test.describe('Order contents, total and status', () => {
     const speeds: DeliverySpeed[] = ['Standard Delivery', 'One Day Delivery'];
 
     for (const speed of speeds) {
-      // 1. Place an order for Apple Juice with this delivery speed (each order by its own user)
+      // 1. Place an order for the product with this delivery speed (each order by its own user)
       const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
       const page = await context.newPage();
       await setupLoggedInUser(page, request);
       await page.goto('/#/search');
-      const price = await productPriceCents(page, APPLE);
-      await addToBasket(page, APPLE);
+      const price = await productPriceCents(page, product);
+      await addToBasket(page, product);
       await goToOrderSummary(page, speed);
       await placeOrder(page);
 

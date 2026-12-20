@@ -2,13 +2,16 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE, addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { product } = TEST_PRODUCTS['direct-url-reload'];
 
 test.describe('Opening order history', () => {
   test('Direct URL and reload keep the history', async ({ page, request }) => {
     // 1. Log in, place one order, open Order History
     await setupLoggedInUser(page, request);
-    await addToBasket(page, APPLE);
+    await addToBasket(page, product);
     await goToOrderSummary(page);
     const orderId = await placeOrder(page);
 
@@ -28,6 +31,8 @@ test.describe('Opening order history', () => {
     await expect(history.getByText('No results found')).toHaveCount(0);
 
     await page.goto('/#/search');
+    // A hash-only change would not reload the app, so leave the document first: this goto is a real page load
+    await page.goto('about:blank');
     await page.goto('/#/order-history');
     await expect(page).toHaveURL(/#\/order-history/);
     await expect(history.getByText('Order ID')).toHaveCount(1);

@@ -3,8 +3,6 @@
 
 import { test, expect } from '@playwright/test';
 import {
-  APPLE,
-  CARROT,
   addToBasket,
   fetchOrders,
   goToOrderSummary,
@@ -12,13 +10,16 @@ import {
   placeOrder,
   setupLoggedInUser,
 } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { first, second } = TEST_PRODUCTS['matches-api'];
 
 test.describe('Order contents, total and status', () => {
   test('Order history matches the server data', async ({ page, request }) => {
     // 1. Place an order, then read GET /rest/order-history via fetchOrders
     await setupLoggedInUser(page, request);
-    await addToBasket(page, APPLE);
-    await addToBasket(page, CARROT);
+    await addToBasket(page, first);
+    await addToBasket(page, second);
     await goToOrderSummary(page, 'Fast Delivery');
     const orderId = await placeOrder(page);
 

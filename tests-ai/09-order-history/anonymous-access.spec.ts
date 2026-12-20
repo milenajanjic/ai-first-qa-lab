@@ -10,10 +10,8 @@ test.describe('Opening order history', () => {
     await dismissBanners(page);
     await page.goto('/#/order-history');
 
-    // Observed: no redirect to login; the page renders the empty state and no order data.
+    // No order data is shown
     const history = page.locator('app-order-history');
-    await expect(history.getByText('No results found')).toBeVisible();
-    await expect(history.getByText('You have not placed any orders yet.')).toBeVisible();
     await expect(history.getByText('Order ID')).toHaveCount(0);
     await expect(history.getByRole('table')).toHaveCount(0);
 

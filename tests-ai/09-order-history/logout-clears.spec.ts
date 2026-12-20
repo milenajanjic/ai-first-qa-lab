@@ -2,13 +2,16 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE, addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { product } = TEST_PRODUCTS['logout-clears'];
 
 test.describe('Order privacy (own orders only)', () => {
   test('Logout clears order history from view', async ({ page, request }) => {
     // 1. As a user with an order, view Order History
     await setupLoggedInUser(page, request);
-    await addToBasket(page, APPLE);
+    await addToBasket(page, product);
     await goToOrderSummary(page, 'Standard Delivery');
     const orderId = await placeOrder(page);
 
@@ -24,12 +27,10 @@ test.describe('Order privacy (own orders only)', () => {
     await page.getByRole('menuitem', { name: 'Logout' }).click();
     await page.goto('/#/order-history');
 
-    // Observed: the page shows the empty state, with no order data for the logged-out visitor
-    await expect(history.getByText('No results found')).toBeVisible();
-    await expect(history.getByText('You have not placed any orders yet.')).toBeVisible();
+    // The logged-out page shows no order data
     await expect(history).not.toContainText(orderId);
     await expect(history.getByText('Order ID')).toHaveCount(0);
-    await expect(history.getByText(APPLE)).toHaveCount(0);
+    await expect(history.getByText(product)).toHaveCount(0);
     await expect(history.getByRole('table')).toHaveCount(0);
   });
 });

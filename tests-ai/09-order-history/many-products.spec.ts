@@ -3,23 +3,24 @@
 
 import { test, expect } from '@playwright/test';
 import {
-  APPLE,
   BANANA,
   CARROT,
   addToBasket,
   goToOrderSummary,
   money,
+  moneyText,
   placeOrder,
   productPriceCents,
   setupLoggedInUser,
 } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
 
 const GRAPE = 'Grape Juice (1000ml)';
 const GREEN_SMOOTHIE = 'Green Smoothie';
 
 test.describe('Edge cases', () => {
   test('Many products in one order', async ({ page, request }) => {
-    const products = [APPLE, BANANA, CARROT, GRAPE, GREEN_SMOOTHIE];
+    const products = [TEST_PRODUCTS['many-products'].product, BANANA, CARROT, GRAPE, GREEN_SMOOTHIE];
 
     // 1. Add five different products, check out, open Order History
     await setupLoggedInUser(page, request);
@@ -60,7 +61,7 @@ test.describe('Edge cases', () => {
 
     // Order total is the sum of the line totals (Standard Delivery has no fee)
     const total = prices.reduce((sum, p) => sum + p, 0);
-    await expect(card.getByText('Total Price').first().locator('..')).toContainText(money(total));
+    await expect(card.getByText('Total Price').first().locator('..')).toContainText(moneyText(total));
     await expect(card).not.toContainText('NaN');
   });
 });

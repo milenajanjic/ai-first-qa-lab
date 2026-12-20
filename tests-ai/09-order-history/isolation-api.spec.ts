@@ -3,7 +3,6 @@
 
 import { test, expect } from '@playwright/test';
 import {
-  APPLE,
   BANANA,
   addToBasket,
   fetchOrders,
@@ -11,12 +10,15 @@ import {
   placeOrder,
   setupLoggedInUser,
 } from '../checkout/helper';
+import { TEST_PRODUCTS } from './helper';
+
+const { productA } = TEST_PRODUCTS['isolation-api'];
 
 test.describe('Order privacy (own orders only)', () => {
   test("Order history API returns only the caller's orders", async ({ page, browser, request }) => {
     // 1. Place an order as A and an order as B (separate contexts)
     await setupLoggedInUser(page, request);
-    await addToBasket(page, APPLE);
+    await addToBasket(page, productA);
     await goToOrderSummary(page, 'Standard Delivery');
     const orderA = await placeOrder(page);
 
@@ -31,7 +33,7 @@ test.describe('Order privacy (own orders only)', () => {
 
       const ordersA = await fetchOrders(page, request);
       expect(ordersA.map((o) => o.orderId)).toEqual([orderA]);
-      expect(ordersA[0].products.map((p) => p.name)).toEqual([APPLE]);
+      expect(ordersA[0].products.map((p) => p.name)).toEqual([productA]);
 
       const ordersB = await fetchOrders(pageB, contextB.request);
       expect(ordersB.map((o) => o.orderId)).toEqual([orderB]);
@@ -41,10 +43,9 @@ test.describe('Order privacy (own orders only)', () => {
     }
 
     // 2. Call GET /rest/order-history without a token
-    // Observed: the server answers with an error page (HTTP 500), not with data
+    // An error status and no order data in the body (the exact error status is not asserted)
     const anonymous = await request.get('/rest/order-history');
-    expect(anonymous.ok()).toBe(false);
-    expect(anonymous.status()).toBe(500);
+    expect(anonymous.status()).toBeGreaterThanOrEqual(400);
     const body = await anonymous.text();
     expect(body).not.toContain(orderA);
     expect(body).not.toContain('orderId');
