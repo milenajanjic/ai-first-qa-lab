@@ -28,7 +28,10 @@ test.describe('Comment and rating', () => {
     await result.click();
     // A required-field validation indication is shown. The exact wording is not a requirement,
     // so match the invalid state of the field instead of the message text.
-    await expect(comment).toHaveAttribute('aria-invalid', 'true');
+    // (the app does not set aria-invalid, so use the Angular invalid state and the visible mat-error)
+    await expect(comment).toHaveClass(/ng-invalid/);
+    await expect(comment).toHaveClass(/ng-touched/);
+    await expect(page.locator('mat-error')).toBeVisible();
     await expect(submit).toBeDisabled();
 
     // Positive control: with the same rating and CAPTCHA, a typed comment enables Submit,

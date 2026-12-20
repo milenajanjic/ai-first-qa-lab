@@ -45,8 +45,10 @@ test.describe('CAPTCHA', () => {
       expect(response.ok()).toBe(false);
 
       // The user sees an error and never a success message
-      await expect(snackbar).toBeVisible();
-      await expect(snackbar).not.toContainText('Thank you for your feedback');
+      // (filter: a stale "Language has been changed" snackbar may still be fading out)
+      const error = snackbar.filter({ hasText: 'Wrong answer to CAPTCHA' });
+      await expect(error).toBeVisible();
+      await expect(snackbar.filter({ hasText: 'Thank you for your feedback' })).toHaveCount(0);
     });
   });
 });

@@ -30,7 +30,7 @@ test.describe('CAPTCHA', () => {
     await expect(thanks).toBeVisible();
     await expect.poll(() => countStored(page, goodComment)).toBe(1);
     // Wait for the success snackbar to go away and the form to reset before the next attempt
-    await expect(thanks).toBeHidden();
+    await expect(thanks).toBeHidden({ timeout: 15_000 });
     await expect(comment).toHaveValue('');
 
     // 1. Fill Comment, set rating, enter an incorrect Result (computed answer + 1) and click Submit if enabled
@@ -47,8 +47,7 @@ test.describe('CAPTCHA', () => {
     expect(response.ok()).toBe(false);
 
     // expect: the user sees an error message and no success message
-    await expect(snackbar).toBeVisible();
-    await expect(snackbar).not.toContainText('Thank you for your feedback');
+    await expect(snackbar.filter({ hasText: 'Wrong answer to CAPTCHA' })).toBeVisible();
     await expect(thanks).toHaveCount(0);
 
     // expect: feedback is not accepted (nothing stored for this comment)

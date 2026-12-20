@@ -19,7 +19,8 @@ test.describe('Open feedback form', () => {
     await expect(page.locator('mat-form-field').filter({ has: comment }).getByText('0/160')).toBeVisible();
 
     await expect(slider).toHaveValue('1');
-    await expect(page.getByText('1★')).toBeVisible();
+    // The value indicator is only painted while the slider is focused, so check it is in the DOM
+    await expect(page.getByText('1★')).toBeAttached();
 
     await expect(captcha).toHaveText(/\d/);
     await expect(page.getByText(/CAPTCHA:\s+What is\s+\S+\s+\?/)).toBeVisible();

@@ -20,7 +20,9 @@ test.describe('CAPTCHA', () => {
     for (let i = 0; i < MAX_LOADS; i++) {
       await comment.fill(`dirty ${i}`);
       await page.goto('/#/about');
-      await expect(heading).toBeHidden();
+      // The About page has its own "Customer Feedback" heading, so check the form is gone instead
+      await expect(page).toHaveURL(/#\/about/);
+      await expect(comment).toBeHidden();
       await page.goto('/#/contact');
       await expect(heading).toBeVisible();
 
