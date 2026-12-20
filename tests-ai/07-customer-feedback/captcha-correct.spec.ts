@@ -18,6 +18,7 @@ test.describe('CAPTCHA', () => {
     const submit = page.getByRole('button', { name: 'Button to send the review' });
     await expect(submit).toBeDisabled();
 
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

@@ -10,7 +10,7 @@ test.describe('Submission', () => {
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
     await page.goto('/#/contact');
 
-    await page.route('**/api/Feedbacks', async (route) => {
+    await page.route(/\/api\/Feedbacks\/?$/, async (route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) });
       } else {
@@ -25,6 +25,7 @@ test.describe('Submission', () => {
     // 1. Mock POST /api/Feedbacks to return 500 and submit a valid form
     await commentBox.fill('Comment during server error');
     await slider.press('ArrowRight');
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

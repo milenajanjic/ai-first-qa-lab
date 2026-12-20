@@ -27,6 +27,7 @@ test.describe('Submission', () => {
     await slider.press('ArrowRight');
     await expect(slider).toHaveValue('4');
 
+    await expect(captcha).toHaveText(/\d/);
     const expression = (await captcha.innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

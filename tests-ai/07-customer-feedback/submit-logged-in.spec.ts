@@ -17,7 +17,11 @@ test.describe('Submission', () => {
     await page.getByRole('textbox', { name: 'Email address field' }).fill(email);
     await page.getByRole('textbox', { name: 'Field for the password' }).fill(password);
     await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill(password);
-    await page.getByRole('combobox', { name: 'Selection list for the security question' }).click();
+    const securityQuestion = page.getByRole('combobox', { name: 'Selection list for the security question' });
+    await expect(async () => {
+      await securityQuestion.click();
+      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
+    }).toPass();
     await page.getByRole('option').first().click();
     await page.getByRole('textbox', { name: 'Field for the answer to the security question' }).fill('answer');
     await page.getByRole('button', { name: 'Button to complete the registration' }).click();
@@ -41,6 +45,7 @@ test.describe('Submission', () => {
     const submit = page.getByRole('button', { name: 'Button to send the review' });
     await page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' }).fill('Logged in feedback');
     await slider.press('ArrowRight');
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

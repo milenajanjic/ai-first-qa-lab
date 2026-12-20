@@ -23,7 +23,9 @@ test.describe('Open feedback form', () => {
     await expect(comment).toHaveAttribute('placeholder', 'What did you like or dislike?');
     await expect(page.getByText('0/160')).toBeVisible();
     await expect(page.getByRole('slider')).toHaveValue('1');
-    await expect(page.getByText(/CAPTCHA: What is\s+\S+\s+\?/)).toBeVisible();
+    const captchaCode = page.locator('code').first();
+    await expect(captchaCode).toHaveText(/\d/);
+    await expect(captchaCode.locator('..')).toContainText(/CAPTCHA:\s+What is\s+\S+\s+\?/);
     await expect(result).toBeEmpty();
     await expect(page.getByRole('button', { name: 'Button to send the review' })).toBeDisabled();
   });

@@ -17,6 +17,7 @@ test.describe('Submission', () => {
 
     // 1. Fill Comment and correct CAPTCHA but do not touch the slider (value 1)
     await comment.fill('Great shop');
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

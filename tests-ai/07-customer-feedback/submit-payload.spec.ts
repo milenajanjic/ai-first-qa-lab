@@ -19,6 +19,7 @@ test.describe('Submission', () => {
     await slider.press('ArrowRight');
     await expect(slider).toHaveValue('3');
 
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

@@ -16,8 +16,8 @@ test.describe('Comment and rating', () => {
     // 1. Focus the slider and press ArrowRight once, then up to the end, then ArrowLeft
     const slider = page.getByRole('slider');
     await expect(slider).toHaveValue('1');
-    await expect(page.getByText('1★')).toBeVisible();
     await slider.focus();
+    await expect(page.getByText('1★')).toBeVisible();
 
     for (const n of [2, 3, 4, 5]) {
       await page.keyboard.press('ArrowRight');

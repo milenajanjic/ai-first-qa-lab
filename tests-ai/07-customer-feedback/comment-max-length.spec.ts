@@ -30,6 +30,7 @@ test.describe('Comment and rating', () => {
     await expect(page.getByRole('slider')).toHaveValue('2');
 
     // CAPTCHA is random: compute the answer from the displayed expression
+    await expect(page.locator('code')).toHaveText(/\d/);
     const expression = (await page.locator('code').innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = new Function(`return (${expression});`)() as number;

@@ -10,18 +10,21 @@ test.describe('CAPTCHA', () => {
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
     await page.goto('/#/contact');
 
-    const countFeedbacks = async () => {
+    // Other tests submit feedback in parallel, so check for this test's unique comment rather than a global count
+    const comment = `Wrong captcha comment ${Date.now()}`;
+    const countMatching = async () => {
       const res = await page.request.get('/api/Feedbacks');
-      return (await res.json()).data.length as number;
+      const data = (await res.json()).data as { comment: string }[];
+      return data.filter((f) => f.comment?.includes(comment)).length;
     };
-    const before = await countFeedbacks();
 
     // 1. Fill Comment, set rating, enter an incorrect Result (computed answer + 1) and click Submit if enabled
     await page
       .getByRole('textbox', { name: 'Field for entering the comment or the feedback' })
-      .fill('Wrong captcha comment');
+      .fill(comment);
     await page.getByRole('slider').press('ArrowRight');
 
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();
@@ -41,6 +44,6 @@ test.describe('CAPTCHA', () => {
     expect(response.ok()).toBe(false);
     expect(response.status()).toBe(401);
     await expect(page.getByText('Thank you for your feedback')).toHaveCount(0);
-    expect(await countFeedbacks()).toBe(before);
+    expect(await countMatching()).toBe(0);
   });
 });

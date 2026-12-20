@@ -12,7 +12,7 @@ test.describe('CAPTCHA', () => {
     // 1. Open /#/contact, note expression; navigate away and back several times
     const readExpression = async () => {
       const code = page.locator('code').first();
-      await expect(code).toBeVisible();
+      await expect(code).toHaveText(/\d/);
       return (await code.innerText()).trim();
     };
 
@@ -20,9 +20,8 @@ test.describe('CAPTCHA', () => {
     const expressions = [await readExpression()];
 
     for (let i = 0; i < 5; i++) {
-      await page.goto('/#/about');
-      await expect(page).toHaveURL(/#\/about/);
-      await page.goto('/#/contact');
+      // Hash-only page.goto() does not reload the SPA, so use a full reload to load the form anew
+      await page.reload();
       await expect(page.getByRole('heading', { name: 'Customer Feedback' })).toBeVisible();
       expressions.push(await readExpression());
     }

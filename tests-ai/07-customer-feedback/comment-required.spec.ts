@@ -23,6 +23,7 @@ test.describe('Comment and rating', () => {
     await page.keyboard.press('ArrowRight');
     await expect(slider).toHaveValue('2');
 
+    await expect(page.locator('code')).toHaveText(/\d/);
     const expression = (await page.locator('code').innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*/() ]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

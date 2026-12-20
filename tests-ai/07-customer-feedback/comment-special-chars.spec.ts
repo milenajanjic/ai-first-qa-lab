@@ -17,6 +17,7 @@ test.describe('Submission', () => {
     // 1. Submit a comment containing '<b>bold</b> & "quotes" 😀'
     await page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' }).fill(comment);
     await slider.press('ArrowRight');
+    await expect(page.locator('code').first()).toHaveText(/\d/);
     const expression = (await page.locator('code').first().innerText()).trim();
     expect(expression).toMatch(/^[\d+\-*\s]+$/);
     const answer = Function(`"use strict"; return (${expression});`)();

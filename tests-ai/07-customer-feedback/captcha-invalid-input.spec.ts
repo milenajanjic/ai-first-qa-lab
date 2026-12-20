@@ -19,6 +19,8 @@ test.describe('CAPTCHA', () => {
       .fill('Invalid captcha input');
     await page.getByRole('slider').press('ArrowRight');
 
+    await expect(page.locator('code').first()).toHaveText(/\d/);
+
     // Empty result: Submit disabled
     await expect(result).toHaveValue('');
     await expect(submit).toBeDisabled();
