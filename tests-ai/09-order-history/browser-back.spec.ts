@@ -46,7 +46,7 @@ test.describe('Edge cases', () => {
 
     // Order History is shown again with the same order and no console errors
     await expect(page).toHaveURL(/#\/order-history/);
-    await expect(page.getByText('Order History', { exact: true })).toBeVisible();
+    await expect(page.locator('app-order-history').getByText('Order History', { exact: true })).toBeVisible();
     await expect(orders).toHaveCount(1);
     await expect(orders.first()).toContainText(`#${orderId}`);
     await expect(orders.first()).toContainText('In Transit');
