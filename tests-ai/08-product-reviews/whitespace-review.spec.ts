@@ -2,19 +2,23 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE_JUICE, expandReviews, openProduct, reviewCount, setupLoggedInUser } from './helper';
+import { WRITE_PRODUCT, expandReviews, openProduct, reviewField, sendButton, setupLoggedInUser } from './helper';
 
+// Decision: blocking whitespace-only text in the UI (disabled button) is enough for this story.
+// The server is not tested for it.
 test.describe('Validation and edge cases', () => {
   test('Whitespace-only review is rejected', async ({ page, request }) => {
     await setupLoggedInUser(page, request);
-    const dialog = await openProduct(page, APPLE_JUICE);
+    const dialog = await openProduct(page, WRITE_PRODUCT);
     await expandReviews(dialog);
-    const before = await reviewCount(dialog);
+
+    // Control: real text enables the button
+    await reviewField(dialog).fill('a');
+    await expect(sendButton(dialog)).toBeEnabled();
 
     // 1. Enter only spaces and try to submit
-    await dialog.getByRole('textbox', { name: 'Text field to review a product' }).fill('     ');
+    await reviewField(dialog).fill('     ');
     await expect(dialog.getByText('5/160')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Send the review' })).toBeDisabled();
-    expect(await reviewCount(dialog)).toBe(before);
+    await expect(sendButton(dialog)).toBeDisabled();
   });
 });

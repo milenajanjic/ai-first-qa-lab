@@ -2,20 +2,23 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE_JUICE, expandReviews, openProduct, reviewCount, setupLoggedInUser } from './helper';
+import { MAX_REVIEW_LENGTH, WRITE_PRODUCT, expandReviews, openProduct, reviewField, sendButton, setupLoggedInUser } from './helper';
 
 test.describe('Validation and edge cases', () => {
   test('Empty review cannot be submitted', async ({ page, request }) => {
     await setupLoggedInUser(page, request);
-    const dialog = await openProduct(page, APPLE_JUICE);
+    const dialog = await openProduct(page, WRITE_PRODUCT);
     await expandReviews(dialog);
-    const before = await reviewCount(dialog);
 
     // 1. Logged in, leave the review field empty
-    const field = dialog.getByRole('textbox', { name: 'Text field to review a product' });
-    await expect(field).toHaveValue('');
-    await expect(dialog.getByRole('button', { name: 'Send the review' })).toBeDisabled();
-    await expect(dialog.getByText('0/160')).toBeVisible();
-    expect(await reviewCount(dialog)).toBe(before);
+    await expect(reviewField(dialog)).toHaveValue('');
+    await expect(sendButton(dialog)).toBeDisabled();
+    await expect(dialog.getByText(`0/${MAX_REVIEW_LENGTH}`)).toBeVisible();
+
+    // Control: the button is not permanently disabled. A character enables it, clearing disables it again.
+    await reviewField(dialog).fill('a');
+    await expect(sendButton(dialog)).toBeEnabled();
+    await reviewField(dialog).clear();
+    await expect(sendButton(dialog)).toBeDisabled();
   });
 });

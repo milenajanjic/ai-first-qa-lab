@@ -2,21 +2,15 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { APPLE_POMACE, dismissBanners, openProduct } from './helper';
 
 test.describe('Reading reviews (anonymous)', () => {
   test('Product with no reviews shows empty or zero state', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
+    await dismissBanners(page);
 
-    // 1. Open several products (use next page) until one shows 'Reviews (0)' or no review count
-    // Apple Pomace is on the first page and has no reviews.
-    await page
-      .getByRole('button', { name: 'Click for more information about the product' })
-      .filter({ hasText: 'Apple Pomace' })
-      .click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Apple Pomace' })).toBeVisible();
+    // 1. Open a product without reviews. Apple Pomace is on the first page and no test ever writes to it
+    // (writers use WRITE_PRODUCT), so it stays at zero reviews.
+    const dialog = await openProduct(page, APPLE_POMACE);
 
     const reviewsToggle = dialog.getByRole('button', { name: 'Reviews (0)' });
     await expect(reviewsToggle).toBeVisible();

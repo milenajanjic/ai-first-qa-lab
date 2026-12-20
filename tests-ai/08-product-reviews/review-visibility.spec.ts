@@ -1,37 +1,48 @@
 // spec: specs/08-product-reviews.md
 // seed: tests-ai/seed.spec.ts
 
-import { test, expect } from '@playwright/test';
-import { APPLE_JUICE, expandReviews, openProduct, reviewItem, setupLoggedInUser, submitReview, uniqueReview } from './helper';
+import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+import {
+  APPLE_POMACE, WRITE_PRODUCT, expandReviews, openProduct, reviewItem, setupLoggedInUser, submitReview, uniqueReview,
+} from './helper';
+
+/** User A writes a review on WRITE_PRODUCT, then logs out. */
+async function writeAsUserAThenLogout(page: Page, request: APIRequestContext) {
+  const userA = await setupLoggedInUser(page, request);
+  const text = uniqueReview('visibility');
+  const dialog = await openProduct(page, WRITE_PRODUCT);
+  await expandReviews(dialog);
+  await submitReview(page, dialog, text);
+  await dialog.getByRole('button', { name: 'Close Dialog' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const accountMenuButton = page.getByRole('button', { name: 'Show/hide account menu' });
+  await accountMenuButton.click();
+  await page.getByRole('menuitem', { name: 'Logout' }).click();
+  await accountMenuButton.click();
+  await expect(page.getByRole('menuitem', { name: 'Login' })).toBeVisible();
+  // Close the menu again and check that it is closed
+  await accountMenuButton.click();
+  await expect(page.getByRole('menuitem', { name: 'Login' })).toBeHidden();
+  await page.goto('/#/search');
+  return { userA, text };
+}
 
 test.describe('Writing reviews (logged in)', () => {
-  test('Review appears for other users and only on the correct product', async ({ page, request }) => {
-    const userA = await setupLoggedInUser(page, request);
-    const text = uniqueReview('visibility');
+  test('Review does not appear on another product', async ({ page, request }) => {
+    const { text } = await writeAsUserAThenLogout(page, request);
 
-    // 1. As user A submit a review on Apple Juice, then log out and open Apple Pomace
-    let dialog = await openProduct(page, APPLE_JUICE);
+    const dialog = await openProduct(page, APPLE_POMACE);
     await expandReviews(dialog);
-    await submitReview(page, dialog, text);
-    await dialog.getByRole('button', { name: 'Close Dialog' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-
-    const accountMenuButton = page.getByRole('button', { name: 'Show/hide account menu' });
-    await accountMenuButton.click();
-    await page.getByRole('menuitem', { name: 'Logout' }).click();
-    await accountMenuButton.click();
-    await expect(page.getByRole('menuitem', { name: 'Login' })).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await page.goto('/#/search');
-    dialog = await openProduct(page, 'Apple Pomace');
-    await expandReviews(dialog);
+    // Wait for the empty state first, so the list has loaded and the absence check is meaningful
+    await expect(dialog.getByText('There is no review for this product yet.')).toBeVisible();
     await expect(reviewItem(dialog, text)).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Close Dialog' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
 
-    // 2. Open Apple Juice as anonymous or as a second user
-    dialog = await openProduct(page, APPLE_JUICE);
+  test('Review appears for an anonymous user on the correct product', async ({ page, request }) => {
+    const { userA, text } = await writeAsUserAThenLogout(page, request);
+
+    const dialog = await openProduct(page, WRITE_PRODUCT);
     await expandReviews(dialog);
     await expect(reviewItem(dialog, text)).toHaveCount(1);
     await expect(reviewItem(dialog, text)).toContainText(userA.email);
