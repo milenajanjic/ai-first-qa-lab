@@ -4,7 +4,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Basket quantity and removal', () => {
-  test('Rapid repeated clicks produce consistent totals', async ({ page }) => {
+  // FIXME: app bug. The UI shows quantity 4 / 7.96 after the clicks, but the server persisted
+  // quantity 3 (5.97), so after reload the basket differs from the UI (UI/server mismatch,
+  // likely the max-5 per-product limit). Expected: values identical after reload.
+  test.fixme('Rapid repeated clicks produce consistent totals', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();

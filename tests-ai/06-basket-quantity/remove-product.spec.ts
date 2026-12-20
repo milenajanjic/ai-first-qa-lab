@@ -31,7 +31,8 @@ test.describe('Basket quantity and removal', () => {
     // 2. Click the trash button on the remaining row.
     await pomaceRow.getByRole('button').last().click();
     await expect(pomaceRow).toHaveCount(0);
-    await expect(page.getByRole('row')).toHaveCount(0);
+    // The table keeps a single empty header row even when the basket is empty.
+    await expect(page.getByRole('row')).toHaveCount(1);
     await expect(page.getByText('Total Price: 0¤')).toBeVisible();
     await expect(cartButton).toContainText('0');
   });
