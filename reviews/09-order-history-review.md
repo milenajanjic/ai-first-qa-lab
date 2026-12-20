@@ -4,6 +4,20 @@ Scope: 18 spec files, against stories/09-order-history.md and specs/09-order-his
 
 The working tree has one uncommitted edit, in browser-back.spec.ts:49. It scopes the 'Order History' text check to `app-order-history`, which tightens the assertion. I reviewed the working-tree version.
 
+## Decisions (Milena, after reading this review)
+
+These override the matching suggestions below.
+
+1. **Stock:** no dynamic picking from `/api/Products`. Use a fixed product per test, taken from the products with `limitPerUser: null` and 36-62 in stock, plus a helper that fails loudly when stock is short. Fruit Press stays for expensive-product. The per-test assignment table is still to be filled in from that product list.
+2. **Anonymous API (isolation-api:47):** assert `>= 400` and no data. If the status is 500, log it as a finding (internal error instead of 401).
+3. **Track Your Order on someone else's order id:** parked for Stage 5 (IDOR), not part of this story.
+4. **Sorting (multiple-orders:50-52):** verified manually (Milena): newest order is on top. Keep the assertion, but move it into its own test, separate from the content checks. The content checks should find each card by order id.
+5. **"Observed" comments:** assert only what was seen first-hand. Remove or mark the rest.
+6. **order-controls:24:** scope the Print button to the card.
+7. **order-details:** add the order total assertion.
+8. **direct-url-reload:** make the second step a real page load. Note: `page.goto('/#/order-history')` straight from `/#/search` is still a hash-only change, so it must start from a different document (for example `about:blank` first).
+9. **Money assertions:** use the existing `moneyText()` helper, not substring `toContainText(money(x))`.
+
 ## Summary
 
 | File | Plan | Verdict |
