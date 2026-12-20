@@ -9,18 +9,28 @@ test.describe('Basket quantity and removal', () => {
     await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
     await page.getByRole('button', { name: 'dismiss cookie message' }).click();
 
-    // 1. Open #/basket directly with a fresh session and no products.
-    await page.goto('/#/basket');
+    // 1. Add a product, open the basket and confirm the controls exist (positive control), then remove it.
+    await page.getByRole('article').filter({ hasText: 'Apple Juice (1000ml) 1.99¤' }).getByLabel('Add to Basket').click();
+    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show the shopping cart' }).click();
+    await expect(page).toHaveURL(/#\/basket/);
+    const row = page.getByRole('row').filter({ hasText: 'Apple Juice (1000ml)' });
+    await expect(row.getByRole('button')).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Checkout' })).toBeEnabled();
+    await row.getByRole('button').last().click();
+
+    // Empty state: no product rows, no quantity/remove buttons, total 0, Checkout disabled (intended)
     await expect(page.getByRole('heading', { name: 'Your Basket (anonymous)' })).toBeVisible();
-    await expect(page.getByText('Total Price: 0¤')).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Apple Juice (1000ml)' })).toHaveCount(0);
-    // quantity controls (plus/minus) and remove buttons are absent
+    await expect(row).toHaveCount(0);
+    await expect(page.getByRole('table')).toBeVisible();
     await expect(page.getByRole('table').getByRole('button')).toHaveCount(0);
+    await expect(page.getByText('Total Price: 0¤')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Checkout' })).toBeDisabled();
 
     // 2. Add a product after emptying the basket and open it again.
     await page.getByRole('button', { name: 'Back to homepage' }).click();
     await page.getByRole('article').filter({ hasText: 'Apple Juice (1000ml) 1.99¤' }).getByLabel('Add to Basket').click();
+    await expect(page.getByText('Placed Apple Juice (1000ml) into basket.')).toBeVisible();
     await page.getByRole('button', { name: 'Show the shopping cart' }).click();
     await expect(page).toHaveURL(/#\/basket/);
 

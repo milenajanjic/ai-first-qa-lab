@@ -29,5 +29,13 @@ test.describe('Basket quantity and removal', () => {
     await expect(juiceRow).toHaveCount(0);
     await expect(pomaceRow).toBeVisible();
     await expect(page.getByText('Total Price: 0.89¤')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toHaveText(/Your Basket\s*1\s*$/);
+
+    // Reload: removal must be persisted on the server
+    await page.reload();
+    await expect(pomaceRow).toBeVisible();
+    await expect(juiceRow).toHaveCount(0);
+    await expect(page.getByText('Total Price: 0.89¤')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show the shopping cart' })).toHaveText(/Your Basket\s*1\s*$/);
   });
 });

@@ -26,14 +26,14 @@ test.describe('Basket quantity and removal', () => {
     await expect(juiceRow).toHaveCount(0);
     await expect(pomaceRow).toBeVisible();
     await expect(page.getByText('Total Price: 0.89¤')).toBeVisible();
-    await expect(cartButton).toContainText('1');
+    await expect(cartButton).toHaveText(/Your Basket\s*1\s*$/);
 
     // 2. Click the trash button on the remaining row.
     await pomaceRow.getByRole('button').last().click();
     await expect(pomaceRow).toHaveCount(0);
-    // The table keeps a single empty header row even when the basket is empty.
-    await expect(page.getByRole('row')).toHaveCount(1);
+    // No product rows remain (pomaceRow was visible just before, so the locator can match)
+    await expect(page.getByRole('row').filter({ hasText: /Apple/ })).toHaveCount(0);
     await expect(page.getByText('Total Price: 0¤')).toBeVisible();
-    await expect(cartButton).toContainText('0');
+    await expect(cartButton).toHaveText(/Your Basket\s*0\s*$/);
   });
 });

@@ -36,5 +36,10 @@ test.describe('Basket quantity and removal', () => {
       await expect(juiceRow.getByRole('cell', { name: quantity, exact: true })).toBeVisible();
     }
     await expect(page.getByText('Total Price: 10.84¤')).toBeVisible();
+
+    // 4. Reload: the server must hold the same basket as the screen.
+    await page.reload();
+    await expect(juiceRow.getByRole('cell', { name: '5', exact: true })).toBeVisible();
+    await expect(page.getByText('Total Price: 10.84¤')).toBeVisible();
   });
 });

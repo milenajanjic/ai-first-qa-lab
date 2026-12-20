@@ -32,5 +32,11 @@ test.describe('Basket quantity and removal', () => {
     await expect(juiceRow.getByRole('cell', { name: '2', exact: true })).toBeVisible();
     await expect(cartButton).toHaveText(/Your Basket\s*2\s*$/);
     await expect(page.getByText('Total Price: 3.98¤')).toBeVisible();
+
+    // Reload: the badge (sum of quantities) must match the persisted basket
+    await page.reload();
+    await expect(juiceRow.getByRole('cell', { name: '2', exact: true })).toBeVisible();
+    await expect(cartButton).toHaveText(/Your Basket\s*2\s*$/);
+    await expect(page.getByText('Total Price: 3.98¤')).toBeVisible();
   });
 });
