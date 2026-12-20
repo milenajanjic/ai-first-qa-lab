@@ -22,7 +22,8 @@ async function writeAsUserAThenLogout(page: Page, request: APIRequestContext) {
   await accountMenuButton.click();
   await expect(page.getByRole('menuitem', { name: 'Login' })).toBeVisible();
   // Close the menu again and check that it is closed
-  await accountMenuButton.click();
+  // The menu backdrop intercepts clicks on the button, so close with Escape
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('menuitem', { name: 'Login' })).toBeHidden();
   await page.goto('/#/search');
   return { userA, text };

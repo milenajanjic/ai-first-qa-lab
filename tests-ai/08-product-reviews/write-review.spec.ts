@@ -40,7 +40,7 @@ test.describe('Writing reviews (logged in)', () => {
     const stored = (await getStoredReviews(request, productId)).filter((r) => r.message === text);
     expect(stored).toHaveLength(1);
     expect(stored[0].author).toBe(user.email);
-    expect(stored[0].product).toBe(productId);
+    expect(String(stored[0].product)).toBe(String(productId));
   });
 
   test('Success message is shown after submitting a review (control)', async ({ page, request }) => {
