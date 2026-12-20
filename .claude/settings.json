@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./tests/**)",
+      "Edit(./tests/**)",
+      "Write(./tests/**)",
+      "Read(./baseline.md)",
+      "Edit(./baseline.md)"
+    ]
+  }
+}

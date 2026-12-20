@@ -1,0 +1,31 @@
++  await expect(async () => {
++    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++  }).toPass();
+-    await expect(page.getByRole('textbox', { name: 'Email address field' })).toBeRequired();
++    await expect(page.getByRole('textbox', { name: 'Email address field' })).toHaveJSProperty('required', true);
+-    await expect(page.getByRole('textbox', { name: 'Field for the password' })).toBeRequired();
++    await expect(page.getByRole('textbox', { name: 'Field for the password' })).toHaveJSProperty('required', true);
+-    await expect(page.getByRole('textbox', { name: 'Field to confirm the password' })).toBeRequired();
++    await expect(page.getByRole('textbox', { name: 'Field to confirm the password' })).toHaveJSProperty('required', true);
+-    await expect(page.getByRole('textbox', { name: 'Field for the answer to the security question' })).toBeRequired();
++    await expect(page.getByRole('textbox', { name: 'Field for the answer to the security question' })).toHaveJSProperty('required', true);
+-    await expect(page.getByRole('link', { name: 'Already a customer?' })).toHaveAttribute('href', '/#/login');
++    await expect(page.getByRole('link', { name: 'Already a customer?' })).toHaveAttribute('href', '#/login');
++    await expect(async () => {
++      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++    }).toPass();
++    await expect(async () => {
++      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++    }).toPass();
++    await expect(async () => {
++      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++    }).toPass();
++    await expect(async () => {
++      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++    }).toPass();
++    await expect(async () => {
++      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++    }).toPass();
++    await expect(async () => {
++      await expect(page.getByRole('option').first()).toBeVisible({ timeout: 2000 });
++    }).toPass();
