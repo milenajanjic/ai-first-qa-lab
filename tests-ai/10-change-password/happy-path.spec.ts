@@ -2,59 +2,36 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { NEW_PASSWORD, changePasswordForm, expectLoggedIn, logout, openChangePassword, passwordChangedMessage, setupUser, submitLogin } from './helper';
 
 test.describe('Change Password', () => {
-  test('Change password successfully and log in with new password', async ({ page }) => {
-    const email = `happy-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-    const oldPassword = 'Old12345!';
-    const newPassword = 'New12345!';
+  test('Change password successfully and log in with new password', async ({ page, request }) => {
+    const user = await setupUser(page, request, 'happy');
 
-    // Seed: dismiss welcome banner and cookie message
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-
-    // Setup: register and log in a new user
-    await page.goto('/#/register');
-    await page.getByRole('textbox', { name: 'Email address field' }).fill(email);
-    await page.getByRole('textbox', { name: 'Field for the password' }).fill(oldPassword);
-    await page.getByRole('textbox', { name: 'Field to confirm the password' }).fill(oldPassword);
-    await page.getByRole('combobox', { name: 'Selection list for the' }).click();
-    await page.getByRole('option', { name: "Mother's maiden name?" }).click();
-    await page.getByRole('textbox', { name: 'Field for the answer to the' }).fill('Smith');
-    await page.getByRole('button', { name: 'Button to complete the registration' }).click();
-    await expect(page).toHaveURL(/#\/login/);
-    await page.getByRole('textbox', { name: 'Text field for the login email' }).fill(email);
-    await page.getByRole('textbox', { name: 'Text field for the login password' }).fill(oldPassword);
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
-    await expect(page).toHaveURL(/#\/search/);
-
-    // 1. Open Change Password. Enter current Old12345!, new New12345!, repeat New12345!.
-    await page.goto('/#/privacy-security/change-password');
-    await page.getByRole('textbox', { name: 'Field to enter the current password' }).fill(oldPassword);
-    await page.getByRole('textbox', { name: 'Field for the new password' }).fill(newPassword);
-    await page.getByRole('textbox', { name: 'Field to repeat the new password' }).fill(newPassword);
+    // 1. Open Change Password. Enter current, new, repeat.
+    const form = await openChangePassword(page);
+    await form.current.fill(user.password);
+    await form.next.fill(NEW_PASSWORD);
+    await form.repeat.fill(NEW_PASSWORD);
 
     // expect: Change button becomes enabled
-    const changeButton = page.getByRole('button', { name: 'Button to confirm the change' });
-    await expect(changeButton).toBeEnabled();
+    await expect(form.change).toBeEnabled();
 
     // 2. Click Change.
-    await changeButton.click();
+    await form.change.click();
 
     // expect: A success confirmation is shown
-    await expect(page.getByText('Your password was successfully changed.')).toBeVisible();
+    await expect(passwordChangedMessage(page)).toBeVisible();
 
-    // 3. Log out, then log in with the email and New12345!.
-    await page.getByRole('button', { name: 'Show/hide account menu' }).click();
-    await page.getByRole('menuitem', { name: 'Logout' }).click();
-    await page.goto('/#/login');
-    await page.getByRole('textbox', { name: 'Text field for the login email' }).fill(email);
-    await page.getByRole('textbox', { name: 'Text field for the login password' }).fill(newPassword);
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    // expect: the user stays logged in after a successful change
+    await expectLoggedIn(page, user.email);
+
+    // 3. Log out, then log in with the email and the new password.
+    await logout(page);
+    await submitLogin(page, user.email, NEW_PASSWORD);
 
     // expect: Login succeeds and the user's email appears in the account menu
     await page.getByRole('button', { name: 'Show/hide account menu' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Go to user profile' })).toContainText(email);
+    await expect(page.getByRole('menuitem', { name: 'Go to user profile' })).toContainText(user.email);
   });
 });
