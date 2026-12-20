@@ -2,42 +2,40 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { feedbackForm, fillValidForm, openFeedbackForm, submitAndWait, unique } from './feedback-helpers';
 
 test.describe('Comment and rating', () => {
-  test('Comment limited to 160 characters', async ({ page }) => {
-    // Seed steps
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
+  test.beforeEach(async ({ page }) => {
+    await openFeedbackForm(page);
+  });
 
-    await page.goto('/#/contact');
+  test('Comment over 160 characters is truncated to 160', async ({ page }) => {
+    const { comment } = feedbackForm(page);
 
-    const comment = page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' });
-    const result = page.getByRole('textbox', { name: 'Field for the result of the CAPTCHA code' });
-    const submit = page.getByRole('button', { name: 'Button to send the review' });
-
-    // 1. Fill Comment with 161 characters
+    // 1. Fill Comment with 161 characters. Decision: truncation is intended.
     await comment.fill('a'.repeat(161));
-    // Observed: input is truncated to 160 characters
-    await expect(page.getByText('160/160')).toBeVisible();
     await expect(comment).toHaveValue('a'.repeat(160));
+    await expect(page.getByText('160/160')).toBeVisible();
+  });
+
+  test('Comment of exactly 160 characters is submitted in full', async ({ page }) => {
+    const { comment, submit, slider } = feedbackForm(page);
+    // Unique 160-character comment: unique prefix, padded with 'b'
+    const prefix = unique('max');
+    const text = prefix + 'b'.repeat(160 - prefix.length);
 
     // 2. Fill Comment with exactly 160 characters, set rating and solve CAPTCHA
-    await comment.fill('b'.repeat(160));
+    await fillValidForm(page, text);
+    await expect(comment).toHaveValue(text);
     await expect(page.getByText('160/160')).toBeVisible();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('slider')).toHaveValue('2');
-
-    // CAPTCHA is random: compute the answer from the displayed expression
-    await expect(page.locator('code')).toHaveText(/\d/);
-    const expression = (await page.locator('code').innerText()).trim();
-    expect(expression).toMatch(/^[\d+\-*\s]+$/);
-    const answer = new Function(`return (${expression});`)() as number;
-    await result.fill(String(answer));
-
+    await expect(slider).toHaveValue('2');
     await expect(submit).toBeEnabled();
-    await submit.click();
-    await expect(page.getByText('Thank you for your feedback.')).toBeVisible();
+
+    const response = await submitAndWait(page, submit);
+    expect(response.ok()).toBe(true);
+    // The full 160 characters were sent (the app appends the author after them) and stored
+    expect(response.request().postDataJSON().comment).toContain(text);
+    expect((await response.json()).data.comment).toContain(text);
+    await expect(feedbackForm(page).snackbar.filter({ hasText: 'Thank you for your feedback' })).toBeVisible();
   });
 });

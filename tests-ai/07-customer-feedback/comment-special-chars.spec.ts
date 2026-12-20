@@ -2,44 +2,36 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { feedbackForm, fillValidForm, openFeedbackForm, submitAndWait } from './feedback-helpers';
 
 test.describe('Submission', () => {
   test('Special characters and markup in comment', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-    await page.goto('/#/contact');
+    // Decision: markup is stored and shown as plain text. Here we only check that no script runs
+    // and the page keeps working. Stored XSS belongs to Stage 5.
+    const dialogs: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('dialog', async (d) => {
+      dialogs.push(d.message());
+      await d.dismiss();
+    });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
 
-    const comment = '<b>bold</b> & "quotes" 😀';
-    const slider = page.getByRole('slider');
-    const submit = page.getByRole('button', { name: 'Button to send the review' });
+    await openFeedbackForm(page);
+    const { comment, submit, snackbar } = feedbackForm(page);
 
     // 1. Submit a comment containing '<b>bold</b> & "quotes" 😀'
-    await page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' }).fill(comment);
-    await slider.press('ArrowRight');
-    await expect(page.locator('code').first()).toHaveText(/\d/);
-    const expression = (await page.locator('code').first().innerText()).trim();
-    expect(expression).toMatch(/^[\d+\-*\s]+$/);
-    const answer = Function(`"use strict"; return (${expression});`)();
-    await page.getByRole('textbox', { name: 'Field for the result of the CAPTCHA code' }).fill(String(answer));
+    await fillValidForm(page, '<b>bold</b> & "quotes" 😀');
     await expect(submit).toBeEnabled();
+    const response = await submitAndWait(page, submit);
 
-    const responsePromise = page.waitForResponse(
-      (r) => r.url().includes('/api/Feedbacks') && r.request().method() === 'POST',
-    );
-    await submit.click();
-    const response = await responsePromise;
+    // expect: the submission goes through and the page still works
+    expect(response.ok()).toBe(true);
+    await expect(snackbar.filter({ hasText: 'Thank you for your feedback.' })).toBeVisible();
+    await expect(comment).toHaveValue('');
+    await expect(submit).toBeVisible();
 
-    // expect: Submission succeeds; no page breakage
-    expect(response.status()).toBe(201);
-    await expect(page.getByText('Thank you for your feedback.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Button to send the review' })).toBeVisible();
-
-    // Document how it is stored: record the request and response comment values
-    const sent = response.request().postDataJSON();
-    const stored = (await response.json()).data;
-    test.info().annotations.push({ type: 'sent comment', description: sent.comment });
-    test.info().annotations.push({ type: 'stored comment', description: String(stored.comment) });
-    expect(sent.comment).toContain('&');
+    // expect: no script ran and the page did not break
+    expect(dialogs).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 });

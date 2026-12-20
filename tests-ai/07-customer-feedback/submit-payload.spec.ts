@@ -2,44 +2,35 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { countStored, feedbackForm, fillValidForm, openFeedbackForm, submitAndWait, unique } from './feedback-helpers';
 
 test.describe('Submission', () => {
   test('Submitted feedback is stored with comment and rating', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-    await page.goto('/#/contact');
+    await openFeedbackForm(page);
+    const { slider, submit } = feedbackForm(page);
+    const text = unique('Unique comment');
 
-    const slider = page.getByRole('slider');
-    const submit = page.getByRole('button', { name: 'Button to send the review' });
-
-    // 1. Intercept POST /api/Feedbacks while submitting comment 'Unique comment', rating 3
-    await page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' }).fill('Unique comment');
-    await slider.press('ArrowRight');
-    await slider.press('ArrowRight');
+    // 1. Intercept POST /api/Feedbacks while submitting a unique comment, rating 3
+    const answer = await fillValidForm(page, text, 2);
     await expect(slider).toHaveValue('3');
-
-    await expect(page.locator('code').first()).toHaveText(/\d/);
-    const expression = (await page.locator('code').first().innerText()).trim();
-    expect(expression).toMatch(/^[\d+\-*\s]+$/);
-    const answer = Function(`"use strict"; return (${expression});`)();
-    await page.getByRole('textbox', { name: 'Field for the result of the CAPTCHA code' }).fill(String(answer));
     await expect(submit).toBeEnabled();
+    const response = await submitAndWait(page, submit);
 
-    const responsePromise = page.waitForResponse(
-      (r) => r.url().includes('/api/Feedbacks') && r.request().method() === 'POST',
-    );
-    await submit.click();
-    const response = await responsePromise;
-
-    // expect: Request body contains comment (with 'anonymous' appended by app), rating 3, and captcha data
+    // expect: Request body contains the comment, rating 3, and captcha data
     const body = response.request().postDataJSON();
-    expect(body.comment).toBe('Unique comment (anonymous)');
+    expect(body.comment).toContain(text);
     expect(body.rating).toBe(3);
     expect(body).toHaveProperty('captchaId');
     expect(body.captcha).toBe(String(answer));
 
-    // expect: Response is 201
-    expect(response.status()).toBe(201);
+    // The app appends the author to the comment: check that separately and on purpose
+    expect(body.comment).toContain('anonymous');
+
+    // expect: the response confirms creation and the entry is really stored
+    expect(response.ok()).toBe(true);
+    const stored = (await response.json()).data;
+    expect(stored.comment).toContain(text);
+    expect(stored.rating).toBe(3);
+    expect(await countStored(page, text)).toBe(1);
   });
 });

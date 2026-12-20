@@ -2,36 +2,44 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { feedbackForm, openFeedbackForm, readCaptcha } from './feedback-helpers';
 
 test.describe('CAPTCHA', () => {
   test('CAPTCHA is regenerated on each form load', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
+    await openFeedbackForm(page);
+    const { comment, heading } = feedbackForm(page);
 
     // 1. Open /#/contact, note expression; navigate away and back several times
-    const readExpression = async () => {
-      const code = page.locator('code').first();
-      await expect(code).toHaveText(/\d/);
-      return (await code.innerText()).trim();
-    };
+    const first = await readCaptcha(page);
+    const expressions = [first.expression];
 
-    await page.goto('/#/contact');
-    const expressions = [await readExpression()];
+    // Rounds 1..MAX: type a comment, navigate away and back, the form must be fresh.
+    // Random expressions can repeat by chance, so stop as soon as a different one has been seen
+    // (a generator that never changes still fails after MAX loads).
+    const MAX_LOADS = 12;
+    for (let i = 0; i < MAX_LOADS; i++) {
+      await comment.fill(`dirty ${i}`);
+      await page.goto('/#/about');
+      await expect(heading).toBeHidden();
+      await page.goto('/#/contact');
+      await expect(heading).toBeVisible();
 
-    for (let i = 0; i < 5; i++) {
-      // Hash-only page.goto() does not reload the SPA, so use a full reload to load the form anew
-      await page.reload();
-      await expect(page.getByRole('heading', { name: 'Customer Feedback' })).toBeVisible();
-      expressions.push(await readExpression());
+      // expect: the form is new (previous input gone)
+      await expect(comment).toHaveValue('');
+      const { expression, answer } = await readCaptcha(page);
+      // expect: answer is always computable from the displayed text
+      expect(Number.isFinite(answer)).toBe(true);
+      expressions.push(expression);
+      if (new Set(expressions).size > 1) break;
     }
 
-    // expect: answer is always computable from the displayed text
-    for (const expression of expressions) {
-      expect(expression).toMatch(/^\d+([+\-*]\d+)+$/);
-      const answer = Function(`"use strict"; return (${expression});`)();
-      expect(Number.isInteger(answer)).toBe(true);
-    }
+    // One full reload as well
+    await comment.fill('dirty reload');
+    await page.reload();
+    await expect(heading).toBeVisible();
+    await expect(comment).toHaveValue('');
+    const reloaded = await readCaptcha(page);
+    expressions.push(reloaded.expression);
 
     // expect: expression changes across loads (not always identical)
     expect(new Set(expressions).size).toBeGreaterThan(1);

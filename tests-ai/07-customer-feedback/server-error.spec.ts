@@ -2,14 +2,34 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { feedbackForm, fillValidForm, openFeedbackForm, submitAndWait, unique } from './feedback-helpers';
 
 test.describe('Submission', () => {
-  test('Server error handling', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-    await page.goto('/#/contact');
+  // Decision: a failed submit must show an error to the user.
+  // KNOWN BUG (to be confirmed by this run): no error is shown when POST /api/Feedbacks fails.
+  // test.fail also passes when anything else throws, so everything before the final error assertion
+  // is a control: an unmocked submit shows the success message, the mocked one returns 500,
+  // shows no false success and keeps the user's comment.
+  test.fail(
+    true,
+    'Finding: a failed (500) submit shows no error message to the user. Failing step: the final error-visible assertion; everything before it is a control.',
+  );
 
+  test('Server error handling', async ({ page }) => {
+    await openFeedbackForm(page);
+    const { comment, submit, snackbar } = feedbackForm(page);
+    const thanks = snackbar.filter({ hasText: 'Thank you for your feedback' });
+
+    // Control A: without the mock the same flow shows the success snackbar,
+    // so a missing success message later really comes from the 500.
+    await fillValidForm(page, unique('Control before server error'));
+    await expect(submit).toBeEnabled();
+    expect((await submitAndWait(page, submit)).ok()).toBe(true);
+    await expect(thanks).toBeVisible();
+    await expect(thanks).toBeHidden();
+    await expect(comment).toHaveValue('');
+
+    // 1. Mock POST /api/Feedbacks to return 500 and submit a valid form
     await page.route(/\/api\/Feedbacks\/?$/, async (route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) });
@@ -17,33 +37,23 @@ test.describe('Submission', () => {
         await route.continue();
       }
     });
-
-    const commentBox = page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' });
-    const slider = page.getByRole('slider');
-    const submit = page.getByRole('button', { name: 'Button to send the review' });
-
-    // 1. Mock POST /api/Feedbacks to return 500 and submit a valid form
-    await commentBox.fill('Comment during server error');
-    await slider.press('ArrowRight');
-    await expect(page.locator('code').first()).toHaveText(/\d/);
-    const expression = (await page.locator('code').first().innerText()).trim();
-    expect(expression).toMatch(/^[\d+\-*\s]+$/);
-    const answer = Function(`"use strict"; return (${expression});`)();
-    await page.getByRole('textbox', { name: 'Field for the result of the CAPTCHA code' }).fill(String(answer));
+    const text = unique('Comment during server error');
+    await fillValidForm(page, text);
     await expect(submit).toBeEnabled();
+    const response = await submitAndWait(page, submit);
+    expect(response.ok()).toBe(false);
 
-    const responsePromise = page.waitForResponse(
-      (r) => r.url().includes('/api/Feedbacks') && r.request().method() === 'POST',
-    );
-    await submit.click();
-    expect((await responsePromise).status()).toBe(500);
+    // Control B: no false success. Give the UI time to render anything it is going to render,
+    // then assert absence (the control above proves the success snackbar does render when it should).
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
+    await expect(thanks).toHaveCount(0);
 
-    // expect: No success message shown
-    await expect(page.getByText('Thank you for your feedback.')).toHaveCount(0);
+    // Control C: the user's data is not cleared silently
+    await expect(comment).toHaveValue(text);
 
-    // Document behaviour: whether the form was cleared and whether an error is shown
-    const value = await commentBox.inputValue();
-    test.info().annotations.push({ type: 'comment after error', description: JSON.stringify(value) });
-    expect(value).toBe('Comment during server error');
+    // Finding step: an error message is shown to the user
+    await expect(snackbar).toBeVisible();
+    await expect(snackbar).not.toContainText('Thank you for your feedback');
   });
 });

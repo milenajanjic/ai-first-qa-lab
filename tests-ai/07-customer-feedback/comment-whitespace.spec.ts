@@ -2,39 +2,37 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { feedbackForm, openFeedbackForm, solveCaptcha } from './feedback-helpers';
 
 test.describe('Comment and rating', () => {
-  // FINDING: the app enables Submit and accepts ("Thank you for your feedback.")
-  // a comment consisting only of spaces. The ideal behaviour asserted below
-  // (Submit stays disabled) is not met, so the test is expected to fail.
-  test.fail('Whitespace-only comment (edge)', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
+  // Decision: a whitespace-only comment must be rejected (same as story 03).
+  // KNOWN BUG: the app enables Submit for a comment made only of spaces. Remove test.fail when fixed.
+  // test.fail also passes when anything else throws, so the earlier steps are positive controls:
+  // if the form, slider or CAPTCHA is broken, the failure happens before the finding step and the
+  // controls are the first place to look. Finding step: the last assertion only.
+  test.fail(
+    true,
+    'Finding: whitespace-only comment keeps Submit enabled (expected disabled). Failing step: the final toBeDisabled; everything before it is a control.',
+  );
 
-    await page.getByRole('button', { name: 'Open Sidenav' }).click();
-    await page.getByRole('link', { name: 'Go to contact us page' }).click();
-    await expect(page).toHaveURL(/#\/contact/);
+  test('Whitespace-only comment (edge)', async ({ page }) => {
+    await openFeedbackForm(page);
+    const { comment, slider, submit } = feedbackForm(page);
 
-    const comment = page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' });
-    const result = page.getByRole('textbox', { name: 'Field for the result of the CAPTCHA code' });
-    const slider = page.getByRole('slider');
-    const submit = page.getByRole('button', { name: 'Button to send the review' });
-
-    // 1. Enter only spaces in Comment, set rating, solve CAPTCHA
-    await comment.fill('     ');
-    await expect(page.getByText('5/160')).toBeVisible();
+    // Control 1: the page works and the form is valid with a real comment (rating moved, CAPTCHA solved)
+    await comment.fill('A real comment');
     await slider.focus();
     await page.keyboard.press('ArrowRight');
     await expect(slider).toHaveValue('2');
+    await solveCaptcha(page);
+    await expect(submit).toBeEnabled();
 
-    await expect(page.locator('code')).toHaveText(/\d/);
-    const expression = (await page.locator('code').innerText()).trim();
-    expect(expression).toMatch(/^[\d+\-*/() ]+$/);
-    const answer = Function(`"use strict"; return (${expression});`)();
-    await result.fill(String(answer));
+    // 1. Replace the comment with only spaces; rating and CAPTCHA stay valid
+    await comment.fill('     ');
+    await expect(comment).toHaveValue('     ');
+    await expect(page.getByText('5/160')).toBeVisible();
 
-    // Ideal: whitespace-only comment is not a valid comment
+    // Ideal (finding step): whitespace-only comment is not a valid comment
     await expect(submit).toBeDisabled();
   });
 });

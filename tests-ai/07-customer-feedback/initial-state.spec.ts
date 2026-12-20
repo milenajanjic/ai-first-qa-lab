@@ -2,31 +2,29 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { feedbackForm, openFeedbackForm } from './feedback-helpers';
 
 test.describe('Open feedback form', () => {
   test('Initial form state', async ({ page }) => {
-    // Seed steps
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Close Welcome Banner' }).click();
-    await page.getByRole('button', { name: 'dismiss cookie message' }).click();
-
-    // 1. Navigate to /#/contact and inspect the form
-    await page.goto('/#/contact');
-
-    const author = page.getByRole('textbox', { name: 'Field with the name of the author' });
-    const comment = page.getByRole('textbox', { name: 'Field for entering the comment or the feedback' });
-    const result = page.getByRole('textbox', { name: 'Field for the result of the CAPTCHA code' });
+    // Seed steps + 1. Navigate to /#/contact and inspect the form
+    await openFeedbackForm(page);
+    const { author, comment, result, slider, submit, captcha } = feedbackForm(page);
 
     await expect(author).toBeDisabled();
     await expect(author).toHaveValue('anonymous');
+
     await expect(comment).toBeEmpty();
     await expect(comment).toHaveAttribute('placeholder', 'What did you like or dislike?');
-    await expect(page.getByText('0/160')).toBeVisible();
-    await expect(page.getByRole('slider')).toHaveValue('1');
-    const captchaCode = page.locator('code').first();
-    await expect(captchaCode).toHaveText(/\d/);
-    await expect(captchaCode.locator('..')).toContainText(/CAPTCHA:\s+What is\s+\S+\s+\?/);
+    // Counter, scoped to the comment's form field
+    await expect(page.locator('mat-form-field').filter({ has: comment }).getByText('0/160')).toBeVisible();
+
+    await expect(slider).toHaveValue('1');
+    await expect(page.getByText('1★')).toBeVisible();
+
+    await expect(captcha).toHaveText(/\d/);
+    await expect(page.getByText(/CAPTCHA:\s+What is\s+\S+\s+\?/)).toBeVisible();
     await expect(result).toBeEmpty();
-    await expect(page.getByRole('button', { name: 'Button to send the review' })).toBeDisabled();
+
+    await expect(submit).toBeDisabled();
   });
 });
