@@ -2,7 +2,7 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { dismissBanners } from '../checkout/helper';
+import { dismissBanners } from '../05-checkout/helper';
 
 test.describe('Opening order history', () => {
   test('Anonymous visitor cannot see order history', async ({ page }) => {

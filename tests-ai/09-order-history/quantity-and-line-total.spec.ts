@@ -10,7 +10,7 @@ import {
   placeOrder,
   productPriceCents,
   setupLoggedInUser,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const { twice } = TEST_PRODUCTS['quantity-and-line-total'];

@@ -9,7 +9,7 @@ import {
   money,
   placeOrder,
   setupLoggedInUser,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const { first, second } = TEST_PRODUCTS['matches-api'];

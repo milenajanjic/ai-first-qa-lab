@@ -11,7 +11,7 @@ import {
   productPriceCents,
   setupLoggedInUser,
   type DeliverySpeed,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const { product } = TEST_PRODUCTS['total-with-delivery'];

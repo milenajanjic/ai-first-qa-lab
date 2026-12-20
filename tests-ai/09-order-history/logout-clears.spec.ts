@@ -2,7 +2,7 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../checkout/helper';
+import { addToBasket, goToOrderSummary, placeOrder, setupLoggedInUser } from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const { product } = TEST_PRODUCTS['logout-clears'];

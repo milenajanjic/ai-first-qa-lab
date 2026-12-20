@@ -9,7 +9,7 @@ import {
   goToOrderSummary,
   placeOrder,
   setupLoggedInUser,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const { productA } = TEST_PRODUCTS['isolation-api'];

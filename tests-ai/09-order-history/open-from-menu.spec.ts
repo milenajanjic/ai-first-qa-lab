@@ -2,7 +2,7 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { setupLoggedInUser } from '../checkout/helper';
+import { setupLoggedInUser } from '../05-checkout/helper';
 
 test.describe('Opening order history', () => {
   test('Open order history via Account menu', async ({ page, request }) => {

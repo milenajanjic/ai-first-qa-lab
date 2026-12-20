@@ -10,7 +10,7 @@ import {
   placeOrder,
   productPriceCents,
   setupLoggedInUser,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 
 const FRUIT_PRESS = 'Fruit Press';
 

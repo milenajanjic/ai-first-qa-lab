@@ -2,7 +2,7 @@
 // seed: tests-ai/seed.spec.ts
 
 import { test, expect } from '@playwright/test';
-import { APPLE, BANANA, addToBasket, fetchOrders, setupLoggedInUser } from '../checkout/helper';
+import { APPLE, BANANA, addToBasket, fetchOrders, setupLoggedInUser } from '../05-checkout/helper';
 
 test.describe('Multiple orders', () => {
   test('Basket is empty after order and does not appear as an order', async ({ page, request }) => {

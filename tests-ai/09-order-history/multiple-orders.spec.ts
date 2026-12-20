@@ -13,7 +13,7 @@ import {
   selectCardAndContinue,
   setupLoggedInUser,
   startCheckout,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const { orderA: productA, orderB: productB } = TEST_PRODUCTS['multiple-orders'];

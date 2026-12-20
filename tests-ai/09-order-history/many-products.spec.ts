@@ -12,7 +12,7 @@ import {
   placeOrder,
   productPriceCents,
   setupLoggedInUser,
-} from '../checkout/helper';
+} from '../05-checkout/helper';
 import { TEST_PRODUCTS } from './helper';
 
 const GRAPE = 'Grape Juice (1000ml)';
