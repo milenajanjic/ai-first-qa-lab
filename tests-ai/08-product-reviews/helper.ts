@@ -34,8 +34,7 @@ export async function createUser(request: APIRequestContext) {
 export async function loginViaUi(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/#/login');
   await page.getByRole('textbox', { name: 'Text field for the login email' }).fill(email);
-  await page.getByLabel('Text field for the password').fill(password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Text field for the login password' }).fill(password);  await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page).not.toHaveURL(/#\/login/);
 }
 
