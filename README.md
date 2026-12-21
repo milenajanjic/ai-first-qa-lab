@@ -12,7 +12,7 @@ Work in progress. Each item is ticked only once it's built and measured:
 - [x] Baseline: 7 hand-written tests, timed (53 min), with flake rate over 10 runs (0/70)
 - [x] AI agents: tests generated from 10 user stories, reviewed and approved by a human, every decision logged
 - [ ] Measured results: hand vs AI time per test, acceptance rate, edits, false failures, cost (draft below)
-- [ ] Security: OWASP ZAP scan in CI and access-control (IDOR) API tests
+- [x] Security: OWASP ZAP baseline scan as a CI gate, plus access-control (IDOR) and other API security tests
 - [ ] Load: k6 peak scenario with pass/fail thresholds
 
 ## How the AI tests were made
@@ -47,6 +47,15 @@ Generated with `python3 scripts/summarize_results.py results.csv`. Numbers are d
 
 The baseline is 7 tests in 53 minutes of active work (stopwatch). The AI numbers are elapsed time and include agent runtime, stalls and my reviews, so the two are not directly comparable.
 
+## Security checks
+
+Two layers, both on my own local Juice Shop and in CI:
+
+- **OWASP ZAP baseline scan as a gate.** A passive scan (plus the AJAX spider) runs on every push. Known, accepted alerts are set to WARN; anything new of a FAIL type breaks CI. The decisions, with a reason per alert, are in [docs/zap-triage.md](docs/zap-triage.md).
+- **Hand-written API security tests** in `tests-security/`, each verified manually first and kept as a `test.fail` FINDING: order tracking and basket access without being the owner (IDOR), app config and a confidential document readable without login, directory listing and stack-trace leaks, change-password without the current password, and client-side-only input validation.
+
+The most useful result: ZAP's only High alert was a false positive (an allow-list blocked it), its most serious miss (a confidential admin endpoint) it rated Low, and the findings that mattered most came from reading what the scan collected by hand.
+
 ## Where AI didn't help
 
 <!-- 2-3 sentences in your words: the single most important lesson, e.g. that agents produce volume and find bugs, but root causes, verifying findings and shared test data stayed human work. -->
@@ -63,11 +72,12 @@ npm ci
 npx playwright install chromium
 npx playwright test --project=baseline   # hand-written tests (tests/)
 npx playwright test --project=ai         # AI-generated tests (tests-ai/)
+npx playwright test --project=security   # hand-written API security tests (tests-security/)
 ```
 
 The app runs on port 3001 locally; set `BASE_URL` in `.env` to change it. CI uses port 3000.
 
-Restart Juice Shop before a full run of the AI tests. Order tests use up product stock, so a long-running instance makes them fail.
+Restart Juice Shop before a full run of the AI or security tests. Order tests use up product stock, so a long-running instance makes them fail.
 
 ## Repo layout
 
@@ -78,8 +88,11 @@ Restart Juice Shop before a full run of the AI tests. Order tests use up product
 | `stories/` | The 10 user stories |
 | `specs/` | Test plans written by the planner agent |
 | `tests-ai/NN-story/` | AI-generated tests, one folder per story |
+| `tests-security/` | Hand-written API security tests (IDOR, info disclosure, validation) |
 | `prompts/` | Versioned prompts for each agent step |
 | `reviews/` | Reviewer output, my decisions, fix lists |
+| `.zap/rules.tsv` | ZAP alert triage (WARN / IGNORE / FAIL) |
+| `docs/zap-triage.md` | ZAP findings and decisions |
 | `review-log.csv` | Every step, decision, cost and intervention, per story |
 | `results.csv` | One row per story, the source for the results table |
 | `scripts/` | Summary script |

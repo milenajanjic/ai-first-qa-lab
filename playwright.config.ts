@@ -34,5 +34,9 @@ export default defineConfig({
         actionTimeout: 10_000,
       },
     },
+    {
+      name: 'security',
+      testDir: './tests-security',
+    },
   ],
 });
