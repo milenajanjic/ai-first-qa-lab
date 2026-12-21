@@ -35,4 +35,11 @@ jobs:
           fail_action: false
           allow_issue_writing: false
           artifact_name: zap-baseline-report-ajax
-          cmd_options: '-j'
+          cmd_options: '-j -g gen.conf'
+
+      - name: Upload generated rules list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-generated-rules
+          path: gen.conf
