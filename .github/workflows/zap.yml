@@ -28,18 +28,12 @@ jobs:
           echo "Juice Shop did not start"
           exit 1
 
-      - name: ZAP baseline scan (report only)
+      - name: ZAP baseline scan (gate)
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: 'http://localhost:3000'
-          fail_action: false
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-j -I'
+          fail_action: true
           allow_issue_writing: false
-          artifact_name: zap-baseline-report-ajax
-          cmd_options: '-j -g gen.conf'
-
-      - name: Upload generated rules list
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: zap-generated-rules
-          path: gen.conf
+          artifact_name: zap-baseline-report
