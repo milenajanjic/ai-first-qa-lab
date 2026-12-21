@@ -1,0 +1,70 @@
+# ZAP baseline rules for Juice Shop. Decisions and reasons: docs/zap-triage.md
+# WARN = known and accepted for this lab, IGNORE = informational or verified false positive,
+# FAIL = any new kind of problem breaks CI.
+10003	FAIL	(Vulnerable JS Library (Powered by Retire.js))	New kind of problem: not seen in triage
+10009	FAIL	(In Page Banner Information Leak)	New kind of problem: not seen in triage
+10010	FAIL	(Cookie No HttpOnly Flag)	New kind of problem: not seen in triage
+10011	FAIL	(Cookie Without Secure Flag)	New kind of problem: not seen in triage
+10015	FAIL	(Re-examine Cache-control Directives)	New kind of problem: not seen in triage
+10017	FAIL	(Cross-Domain JavaScript Source File Inclusion)	New kind of problem: not seen in triage
+10019	FAIL	(Content-Type Header Missing)	New kind of problem: not seen in triage
+10020	WARN	(Anti-clickjacking Header)	Known: only on socket.io responses, not framable pages
+10021	WARN	(X-Content-Type-Options Header Missing)	Known: socket.io only, hardening
+10023	WARN	(Information Disclosure - Debug Error Messages)	Known manual finding: stack traces on error pages. Rule did not fire in runs 1-2
+10024	FAIL	(Information Disclosure - Sensitive Information in URL)	New kind of problem: not seen in triage
+10025	FAIL	(Information Disclosure - Sensitive Information in HTTP Referrer Header)	New kind of problem: not seen in triage
+10026	FAIL	(HTTP Parameter Override)	New kind of problem: not seen in triage
+10027	FAIL	(Information Disclosure - Suspicious Comments)	New kind of problem: not seen in triage
+10028	WARN	(Off-site Redirect)	Allow-list rejects arbitrary domains (406 for example.com, checked by hand); bypass not tested
+10029	FAIL	(Cookie Poisoning)	New kind of problem: not seen in triage
+10030	FAIL	(User Controllable Charset)	New kind of problem: not seen in triage
+10031	FAIL	(User Controllable HTML Element Attribute (Potential XSS))	New kind of problem: not seen in triage
+10032	FAIL	(Viewstate)	New kind of problem: not seen in triage
+10033	WARN	(Directory Browsing)	Known manual finding: /ftp directory listing. Rule did not fire in runs 1-2
+10034	FAIL	(Heartbleed OpenSSL Vulnerability (Indicative))	New kind of problem: not seen in triage
+10035	FAIL	(Strict-Transport-Security Header)	New kind of problem: not seen in triage
+10036	FAIL	(HTTP Server Response Header)	New kind of problem: not seen in triage
+10037	FAIL	(Server Leaks Information via "X-Powered-By" HTTP Response Header Field(s))	New kind of problem: not seen in triage
+10038	WARN	(Content Security Policy (CSP) Header Not Set)	Known: no CSP; would limit the story 01 search XSS
+10039	FAIL	(X-Backend-Server Header Information Leak)	New kind of problem: not seen in triage
+10040	FAIL	(Secure Pages Include Mixed Content)	New kind of problem: not seen in triage
+10041	FAIL	(HTTP to HTTPS Insecure Transition in Form Post)	New kind of problem: not seen in triage
+10042	FAIL	(HTTPS to HTTP Insecure Transition in Form Post)	New kind of problem: not seen in triage
+10043	FAIL	(User Controllable JavaScript Event (XSS))	New kind of problem: not seen in triage
+10044	FAIL	(Big Redirect Detected (Potential Sensitive Information Leak))	New kind of problem: not seen in triage
+10049	IGNORE	(Content Cacheability)	Informational: public, non-personal files only
+10050	FAIL	(Retrieved from Cache)	New kind of problem: not seen in triage
+10052	FAIL	(X-ChromeLogger-Data (XCOLD) Header Information Leak)	New kind of problem: not seen in triage
+10054	FAIL	(Cookie without SameSite Attribute)	New kind of problem: not seen in triage
+10055	FAIL	(CSP)	New kind of problem: not seen in triage
+10056	FAIL	(X-Debug-Token Information Leak)	New kind of problem: not seen in triage
+10057	FAIL	(Username Hash Found)	New kind of problem: not seen in triage
+10061	FAIL	(X-AspNet-Version Response Header)	New kind of problem: not seen in triage
+10062	FAIL	(PII Disclosure)	New kind of problem: not seen in triage
+10063	WARN	(Permissions Policy Header Not Set)	Known: missing Permissions-Policy, hardening
+10096	IGNORE	(Timestamp Disclosure)	False positive: Steam Workshop IDs in product descriptions, not timestamps
+10097	FAIL	(Hash Disclosure)	New kind of problem: not seen in triage
+10098	WARN	(Cross-Domain Misconfiguration)	Known: ACAO * on public responses, incl. /ftp and admin config
+10099	FAIL	(Source Code Disclosure)	New kind of problem: not seen in triage
+10105	FAIL	(Weak Authentication Method)	New kind of problem: not seen in triage
+10108	FAIL	(Reverse Tabnabbing)	New kind of problem: not seen in triage
+10109	IGNORE	(Modern Web Application)	Informational tool hint; acted on with -j
+10110	WARN	(Dangerous JS Functions)	Known: bypassSecurityTrustHtml, likely mechanism of story 01 search XSS
+10111	IGNORE	(Authentication Request Identified)	Informational
+10112	IGNORE	(Session Management Response Identified)	Informational
+10113	IGNORE	(Verification Request Identified)	Informational
+10115	FAIL	(Script Served From Malicious Domain (polyfill))	New kind of problem: not seen in triage
+10116	IGNORE	(ZAP is Out of Date)	About the ZAP version, not the app; must not break CI
+10202	FAIL	(Absence of Anti-CSRF Tokens)	New kind of problem: not seen in triage
+2	WARN	(Private IP Disclosure)	Known: private IP on /rest/admin/application-configuration; real issue is the endpoint itself (manual finding)
+20020	FAIL	(Server Side Technology Version with Known Vulnerabilities)	New kind of problem: not seen in triage
+3	WARN	(Session ID in URL Rewrite)	Known: socket.io connection id, not a login token
+50001	FAIL	(Script Passive Scan Rules)	New kind of problem: not seen in triage
+90001	FAIL	(Insecure JSF ViewState)	New kind of problem: not seen in triage
+90002	FAIL	(Java Serialization Object)	New kind of problem: not seen in triage
+90003	FAIL	(Sub Resource Integrity Attribute Missing)	New kind of problem: not seen in triage
+90004	WARN	(Insufficient Site Isolation Against Spectre Vulnerability)	Known: missing COEP/COOP, hardening
+90011	FAIL	(Charset Mismatch)	New kind of problem: not seen in triage
+90022	WARN	(Application Error Disclosure)	Known manual finding: stack traces on error pages. Rule did not fire in runs 1-2
+90030	FAIL	(WSDL File Detection)	New kind of problem: not seen in triage
+90033	FAIL	(Loosely Scoped Cookie)	New kind of problem: not seen in triage
