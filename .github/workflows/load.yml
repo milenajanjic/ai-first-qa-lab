@@ -1,0 +1,37 @@
+name: k6 load test
+
+on:
+  workflow_dispatch:        # run on demand from the Actions tab
+  schedule:
+    - cron: '0 3 * * *'     # nightly at 03:00 UTC
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+
+    services:
+      juice-shop:
+        image: bkimminich/juice-shop
+        ports:
+          - 3000:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for Juice Shop
+        run: |
+          for i in {1..30}; do
+            curl -sf http://localhost:3000 > /dev/null && echo "Juice Shop is up" && exit 0
+            echo "Waiting... ($i)"; sleep 2
+          done
+          echo "Juice Shop did not start"; exit 1
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run k6 load test
+        uses: grafana/run-k6-action@v1
+        with:
+          path: k6/search-load.js
+        env:
+          BASE_URL: http://localhost:3000
