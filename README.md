@@ -13,7 +13,7 @@ Work in progress. Each item is ticked only once it's built and measured:
 - [x] AI agents: tests generated from 10 user stories, reviewed and approved by a human, every decision logged
 - [ ] Measured results: hand vs AI time per test, acceptance rate, edits, false failures, cost (draft below)
 - [x] Security: OWASP ZAP baseline scan as a CI gate, plus access-control (IDOR) and other API security tests
-- [ ] Load: k6 peak scenario with pass/fail thresholds
+- [x] Load: k6 peak scenario with pass/fail thresholds
 
 ## How the AI tests were made
 
